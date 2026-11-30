@@ -123,6 +123,9 @@
                 <button class="btn-primary btn-sm" id="homeRetryWrongBtn" type="button" style="display: none;" data-i18n="reQuizWrong">Re-Quiz Wrong Questions</button>
               </div>
             </div>
+            <div class="lock-banner" id="homeLockBanner" style="display: none;">
+              <span id="homeLockBannerText"></span>
+            </div>
             <div class="setup-error-msg" id="setupErrorMsg" role="alert" data-i18n="setupErrorMsg">
               Please search and choose your name from the dropdown first!
             </div>
@@ -176,7 +179,19 @@
 
     <!-- VIEW 2: QUIZ STAGE (No Study Mode, Always Full Quiz Mode) -->
     <section id="view-quiz" class="view-section" aria-label="Quiz Arena">
-      <div class="card control-card">
+      <div class="card lock-notice-card" id="quizLockNoticeCard" style="display: none;">
+        <div class="feature-icon" style="margin: 0 auto 0.85rem;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        </div>
+        <h2 id="quizLockTitle" style="margin: 0 0 0.4rem; font-size: 1.35rem; font-weight: 800;" data-i18n="quizLockedTitle">Quiz &amp; Retry Locked by Teacher</h2>
+        <p id="quizLockDesc" style="margin: 0 auto 1.15rem; max-width: 520px; font-size: 0.9rem; color: var(--ink-secondary);"></p>
+        <div style="display: flex; justify-content: center; gap: 0.65rem; flex-wrap: wrap;">
+          <button class="btn-primary" id="quizLockGoBoardBtn" type="button" data-i18n="viewFinalLeaderboardBtn">View Final Leaderboard</button>
+          <button class="btn-secondary" id="quizLockGoResultsBtn" type="button" data-i18n="viewMyResultsBtn">View My Results</button>
+        </div>
+      </div>
+
+      <div class="card control-card" id="quizControlCard">
         <div class="control-row-top">
           <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
             <span class="cat-badge" id="activeStudentBadge" style="background-color: var(--accent-amber-soft); color: var(--accent-amber); border-color: rgba(180,83,9,0.25);">
@@ -202,7 +217,7 @@
         </div>
       </div>
 
-      <div class="card quiz-stage">
+      <div class="card quiz-stage" id="quizStageCard">
         <div class="stage-header">
           <span class="stage-counter" id="questionCounter">Question 1 of 30</span>
           <div class="stage-badges">
@@ -296,6 +311,10 @@
           <span id="resultsCheckpointText"></span>
         </div>
 
+        <div class="lock-banner" id="resultsLockBanner" style="display: none; margin: 0 auto 0.9rem; max-width: 560px;">
+          <span id="resultsLockBannerText"></span>
+        </div>
+
         <div class="results-actions">
           <button class="btn-primary" id="retryWrongBtn" type="button" style="display: none;" data-i18n="reQuizWrong">Re-Quiz Wrong Questions</button>
           <button class="btn-secondary" id="playAgainBtn" type="button" data-i18n="retakeFullBtn">Retake Full Quiz (From Question 1)</button>
@@ -329,6 +348,9 @@
       <div class="section-head">
         <h2 id="leaderboardHeading" data-i18n="leaderboardHeading">Class Leaderboard</h2>
         <p data-i18n="leaderboardSub">Transparent scores visible to everyone. Top 5 builders are highlighted—keep practicing to climb up!</p>
+      </div>
+      <div class="lock-banner" id="leaderboardLockBanner" style="display: none; margin-bottom: 0.9rem;">
+        <span id="leaderboardLockBannerText"></span>
       </div>
       <div class="card lb-card">
         <ul class="lb-full-list" id="transparentLeaderboardList"></ul>
@@ -364,10 +386,12 @@
               <h2 style="margin: 0; font-size: 1.35rem; font-weight: 800;" data-i18n="adminDashTitle">Teacher Admin Dashboard</h2>
               <span class="cat-badge" id="adminSignedInBadge" style="background-color: var(--status-emerald-bg); color: var(--status-emerald); border-color: var(--status-emerald-border);">Signed in: Mr. Aan</span>
               <span class="cat-badge" id="adminSyncStatusBadge">Storage: Local Browser</span>
+              <span class="cat-badge" id="adminLeaderboardLockBadge">Leaderboard: Open</span>
             </div>
             <p style="margin: 0.2rem 0 0; font-size: 0.86rem; color: var(--ink-secondary);" data-i18n="adminDashDesc">Manage student names, teacher accounts, quiz rules, and class score reports.</p>
           </div>
           <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+            <button class="btn-lock-lb" id="adminLockLeaderboardBtn" type="button">🔒 Lock &amp; Save Leaderboard</button>
             <button class="btn-secondary" id="exportCsvBtn" type="button" data-i18n="exportCsvBtn">Export Scores (CSV)</button>
             <button class="btn-secondary" id="lockAdminBtn" type="button" data-i18n="lockAdminBtn">Lock Admin</button>
           </div>

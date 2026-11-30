@@ -48,7 +48,11 @@
     adminConfig: {
       secondsPerQuestion: 30,
       allowHints: true,
-      shuffleQuestions: true
+      shuffleQuestions: true,
+      leaderboardLocked: false,
+      leaderboardLockedAt: '',
+      leaderboardLockedBy: '',
+      frozenLeaderboard: null
     },
     prefs: {
       highContrast: false,
@@ -240,7 +244,18 @@
       adminPending: '(Pending)',
       removeBtn: 'Remove',
       deleteBtn: 'Delete',
-      adminNoRecords: 'No student attempts recorded yet.'
+      adminNoRecords: 'No student attempts recorded yet.',
+      quizLockedTitle: 'Quiz & Retry Locked by Teacher',
+      quizLockedDesc: 'Final leaderboard scores have been saved by {teacher}{when}. Retrying or starting quizzes from home is now disabled.',
+      viewFinalLeaderboardBtn: 'View Final Leaderboard',
+      viewMyResultsBtn: 'View My Results',
+      lockHomeMsg: '🔒 Locked by Teacher ({teacher}{when}) — Final leaderboard saved! Starting or retrying quizzes at home is closed.',
+      lockResultsMsg: '🔒 Final leaderboard saved & locked by {teacher}{when} — Quiz retries are closed.',
+      lockBoardBanner: '🔒 FINAL LEADERBOARD SAVED & LOCKED by {teacher}{when} — Scores are final.',
+      lockBadgeLocked: 'Leaderboard: Locked (Final Saved)',
+      lockBadgeOpen: 'Leaderboard: Open',
+      btnLockLeaderboard: '🔒 Lock & Save Leaderboard',
+      btnUnlockLeaderboard: '🔓 Unlock Leaderboard'
     },
     id: {
       docTitle: 'CraftQuiz Edu — Kuis Block Coding Minecraft Education',
@@ -423,7 +438,18 @@
       adminPending: '(Belum)',
       removeBtn: 'Hapus',
       deleteBtn: 'Hapus',
-      adminNoRecords: 'Belum ada catatan percobaan murid.'
+      adminNoRecords: 'Belum ada catatan percobaan murid.',
+      quizLockedTitle: 'Kuis & Mengulang Soal Dikunci Guru',
+      quizLockedDesc: 'Nilai leaderboard terakhir sudah disimpan oleh {teacher}{when}. Mengerjakan atau mengulang kuis dari rumah telah ditutup.',
+      viewFinalLeaderboardBtn: 'Lihat Leaderboard Final',
+      viewMyResultsBtn: 'Lihat Hasil Saya',
+      lockHomeMsg: '🔒 Dikunci oleh Guru ({teacher}{when}) — Leaderboard final tersimpan! Mengerjakan atau mengulang kuis di rumah ditutup.',
+      lockResultsMsg: '🔒 Leaderboard final disimpan & dikunci oleh {teacher}{when} — Mengulang kuis ditutup.',
+      lockBoardBanner: '🔒 LEADERBOARD FINAL TERSIMPAN & DIKUNCI oleh {teacher}{when} — Skor sudah final.',
+      lockBadgeLocked: 'Leaderboard: Terkunci (Final)',
+      lockBadgeOpen: 'Leaderboard: Terbuka',
+      btnLockLeaderboard: '🔒 Kunci & Simpan Leaderboard',
+      btnUnlockLeaderboard: '🔓 Buka Kunci Leaderboard'
     }
   };
 
@@ -500,9 +526,17 @@
     homeCheckpointDesc: document.getElementById('homeCheckpointDesc'),
     homeResumeCheckpointBtn: document.getElementById('homeResumeCheckpointBtn'),
     homeRetryWrongBtn: document.getElementById('homeRetryWrongBtn'),
+    homeLockBanner: document.getElementById('homeLockBanner'),
+    homeLockBannerText: document.getElementById('homeLockBannerText'),
     setupErrorMsg: document.getElementById('setupErrorMsg'),
     startQuizBtn: document.getElementById('startQuizBtn'),
 
+    quizLockNoticeCard: document.getElementById('quizLockNoticeCard'),
+    quizLockDesc: document.getElementById('quizLockDesc'),
+    quizLockGoBoardBtn: document.getElementById('quizLockGoBoardBtn'),
+    quizLockGoResultsBtn: document.getElementById('quizLockGoResultsBtn'),
+    quizControlCard: document.getElementById('quizControlCard'),
+    quizStageCard: document.getElementById('quizStageCard'),
     activeStudentBadge: document.getElementById('activeStudentBadge'),
     activeTimerConfigBadge: document.getElementById('activeTimerConfigBadge'),
     liveScorePill: document.getElementById('liveScorePill'),
@@ -547,6 +581,8 @@
     resHintsUsed: document.getElementById('resHintsUsed'),
     resultsCheckpointBanner: document.getElementById('resultsCheckpointBanner'),
     resultsCheckpointText: document.getElementById('resultsCheckpointText'),
+    resultsLockBanner: document.getElementById('resultsLockBanner'),
+    resultsLockBannerText: document.getElementById('resultsLockBannerText'),
     retryWrongBtn: document.getElementById('retryWrongBtn'),
     playAgainBtn: document.getElementById('playAgainBtn'),
     goLeaderboardBtn: document.getElementById('goLeaderboardBtn'),
@@ -555,6 +591,8 @@
     categoryBreakdown: document.getElementById('categoryBreakdown'),
     myHistoryTitle: document.getElementById('myHistoryTitle'),
     myHistoryList: document.getElementById('myHistoryList'),
+    leaderboardLockBanner: document.getElementById('leaderboardLockBanner'),
+    leaderboardLockBannerText: document.getElementById('leaderboardLockBannerText'),
     transparentLeaderboardList: document.getElementById('transparentLeaderboardList'),
     reviewList: document.getElementById('reviewList'),
 
@@ -566,8 +604,10 @@
     adminPinError: document.getElementById('adminPinError'),
     adminSignedInBadge: document.getElementById('adminSignedInBadge'),
     adminSyncStatusBadge: document.getElementById('adminSyncStatusBadge'),
+    adminLeaderboardLockBadge: document.getElementById('adminLeaderboardLockBadge'),
     pinOwnerLabel: document.getElementById('pinOwnerLabel'),
     teacherAccountsPills: document.getElementById('teacherAccountsPills'),
+    adminLockLeaderboardBtn: document.getElementById('adminLockLeaderboardBtn'),
     lockAdminBtn: document.getElementById('lockAdminBtn'),
     exportCsvBtn: document.getElementById('exportCsvBtn'),
     rosterCountLabel: document.getElementById('rosterCountLabel'),
@@ -791,6 +831,82 @@
     el.activeTimerConfigBadge.textContent = state.quizMode === 'wrong'
       ? t('reQuizModeTimer', { count: state.deck.length, sec: state.adminConfig.secondsPerQuestion })
       : t('quizModeTimer', { sec: state.adminConfig.secondsPerQuestion });
+    applyLeaderboardLockState();
+  }
+
+  function isLeaderboardLocked() {
+    return Boolean(state.adminConfig && state.adminConfig.leaderboardLocked);
+  }
+
+  function buildRankedLeaderboardSnapshot() {
+    const raw = state.cloudEnabled
+      ? (state.cloudAttempts.length > 0 ? state.cloudAttempts : state.cloudLeaderboard)
+      : getLeaderboard();
+    const bestByStudent = new Map();
+    raw.forEach((entry) => {
+      if (!entry || !entry.name) return;
+      const prev = bestByStudent.get(entry.name);
+      if (
+        !prev ||
+        entry.score > prev.score ||
+        (entry.score === prev.score && entry.accuracy > prev.accuracy)
+      ) {
+        bestByStudent.set(entry.name, entry);
+      }
+    });
+    return Array.from(bestByStudent.values()).sort(
+      (a, b) => b.score - a.score || b.accuracy - a.accuracy
+    );
+  }
+
+  function getLockMetaVars() {
+    const teacher = (state.adminConfig && state.adminConfig.leaderboardLockedBy) || 'Teacher';
+    const at = (state.adminConfig && state.adminConfig.leaderboardLockedAt) || '';
+    return {
+      teacher,
+      when: at ? ` • ${at}` : ''
+    };
+  }
+
+  function applyLeaderboardLockState() {
+    const locked = isLeaderboardLocked();
+    const vars = getLockMetaVars();
+
+    if (el.homeLockBanner) {
+      el.homeLockBanner.style.display = locked ? 'flex' : 'none';
+      if (locked && el.homeLockBannerText) {
+        el.homeLockBannerText.textContent = t('lockHomeMsg', vars);
+      }
+    }
+    if (el.startQuizBtn) el.startQuizBtn.disabled = locked;
+    if (el.homeResumeCheckpointBtn) el.homeResumeCheckpointBtn.disabled = locked;
+    if (el.homeRetryWrongBtn) el.homeRetryWrongBtn.disabled = locked;
+
+    if (el.quizLockNoticeCard && el.quizControlCard && el.quizStageCard) {
+      el.quizLockNoticeCard.style.display = locked ? 'block' : 'none';
+      el.quizControlCard.style.display = locked ? 'none' : 'block';
+      el.quizStageCard.style.display = locked ? 'none' : 'block';
+      if (locked && el.quizLockDesc) {
+        el.quizLockDesc.textContent = t('quizLockedDesc', vars);
+      }
+    }
+    if (locked) stopTimer();
+
+    if (el.resultsLockBanner) {
+      el.resultsLockBanner.style.display = locked ? 'flex' : 'none';
+      if (locked && el.resultsLockBannerText) {
+        el.resultsLockBannerText.textContent = t('lockResultsMsg', vars);
+      }
+    }
+    if (el.retryWrongBtn) el.retryWrongBtn.disabled = locked;
+    if (el.playAgainBtn) el.playAgainBtn.disabled = locked;
+
+    if (el.leaderboardLockBanner) {
+      el.leaderboardLockBanner.style.display = locked ? 'flex' : 'none';
+      if (locked && el.leaderboardLockBannerText) {
+        el.leaderboardLockBannerText.textContent = t('lockBoardBanner', vars);
+      }
+    }
   }
 
   function switchLanguage(lang) {
@@ -839,10 +955,11 @@
     if (!state.selectedStudent && score > current) {
       try { localStorage.setItem(STORAGE_KEYS.RECORD, String(score)); } catch (_) {}
     }
-    el.liveRecordPill.textContent = `Best: ${Math.max(current, score)} XP`;
+    el.liveRecordPill.textContent = t('liveBest', { best: Math.max(current, score) });
   }
 
   function saveToLeaderboard(entry) {
+    if (isLeaderboardLocked()) return;
     const list = getLeaderboard();
     list.unshift(entry);
     try { localStorage.setItem(STORAGE_KEYS.LEADERBOARD, JSON.stringify(list)); } catch (_) {}
@@ -897,8 +1014,10 @@
     renderStudentDropdown(el.studentSearchInput.value === state.selectedStudent ? '' : el.studentSearchInput.value);
     renderHomeCheckpointCard();
     updateStatsHeader();
+    applyLeaderboardLockState();
     if (state.view === 'results') renderResultsView();
     if (state.view === 'leaderboard') renderLeaderboardView();
+    if (state.view === 'admin') renderAdminView();
   }
 
   // Searchable Student & Teacher Combobox Dropdown
@@ -1045,6 +1164,7 @@
       el.homeCheckpointTitle.textContent = t('cpClearedTitle', { mastered: masteredCount, total: totalBank });
       el.homeCheckpointDesc.textContent = t('cpClearedDesc');
     }
+    applyLeaderboardLockState();
   }
 
   function renderSelectedStudentSession() {
@@ -1112,7 +1232,7 @@
 
   // View Switching
   function switchView(viewName) {
-    if (viewName !== 'quiz') {
+    if (viewName !== 'quiz' || isLeaderboardLocked()) {
       stopTimer();
     } else if (!state.answeredCurrent && state.deck.length > 0 && state.currentIndex < state.deck.length) {
       startTimer(true);
@@ -1127,6 +1247,7 @@
       btn.classList.toggle('pill-active', btn.dataset.view === viewName);
     });
 
+    applyLeaderboardLockState();
     if (viewName === 'results') renderResultsView();
     if (viewName === 'leaderboard') {
       renderLeaderboardView();
@@ -1196,6 +1317,11 @@
   }
 
   function startQuizFromBeginning(categoryOverride) {
+    if (isLeaderboardLocked()) {
+      applyLeaderboardLockState();
+      switchView('quiz');
+      return;
+    }
     if (!state.selectedStudent) {
       switchView('home');
       el.setupErrorMsg.classList.add('visible');
@@ -1244,6 +1370,11 @@
   }
 
   function startWrongQuestionsQuiz() {
+    if (isLeaderboardLocked()) {
+      applyLeaderboardLockState();
+      switchView('quiz');
+      return;
+    }
     if (!state.selectedStudent) {
       switchView('home');
       el.setupErrorMsg.classList.add('visible');
@@ -1295,6 +1426,11 @@
   }
 
   function resumeQuizFromCheckpoint() {
+    if (isLeaderboardLocked()) {
+      applyLeaderboardLockState();
+      switchView('quiz');
+      return;
+    }
     if (!state.selectedStudent) return;
     const cp = getStudentCheckpoint(state.selectedStudent);
     const prog = cp.inProgress;
@@ -1648,6 +1784,10 @@
   }
 
   function handleAnswer(chosenIndex) {
+    if (isLeaderboardLocked()) {
+      applyLeaderboardLockState();
+      return;
+    }
     if (state.answeredCurrent || state.answers[state.currentIndex] || chosenIndex < 0) return;
 
     const q = state.deck[state.currentIndex];
@@ -1760,6 +1900,12 @@
   }
 
   async function finishQuiz() {
+    if (isLeaderboardLocked()) {
+      clearActiveQuizSession();
+      applyLeaderboardLockState();
+      switchView('leaderboard');
+      return;
+    }
     stopTimer();
     playTone('finish');
     const answered = getAnsweredEntries();
@@ -2018,28 +2164,18 @@
         el.reviewList.appendChild(card);
       });
     }
+    applyLeaderboardLockState();
   }
 
   // Transparent Class Leaderboard (All students can see; Top 5 bold & beautified, #6+ plain)
   function renderLeaderboardView() {
-    const raw = state.cloudEnabled ? state.cloudLeaderboard : getLeaderboard();
-    const bestByStudent = new Map();
-
-    raw.forEach((entry) => {
-      if (!entry || !entry.name) return;
-      const prev = bestByStudent.get(entry.name);
-      if (
-        !prev ||
-        entry.score > prev.score ||
-        (entry.score === prev.score && entry.accuracy > prev.accuracy)
-      ) {
-        bestByStudent.set(entry.name, entry);
-      }
-    });
-
-    const ranked = Array.from(bestByStudent.values()).sort(
-      (a, b) => b.score - a.score || b.accuracy - a.accuracy
-    );
+    applyLeaderboardLockState();
+    let ranked = [];
+    if (isLeaderboardLocked() && Array.isArray(state.adminConfig.frozenLeaderboard)) {
+      ranked = state.adminConfig.frozenLeaderboard.slice();
+    } else {
+      ranked = buildRankedLeaderboardSnapshot();
+    }
 
     el.transparentLeaderboardList.innerHTML = '';
     if (ranked.length === 0) {
@@ -2118,6 +2254,18 @@
       el.adminSyncStatusBadge.style.backgroundColor = 'var(--accent-amber-soft)';
       el.adminSyncStatusBadge.style.color = 'var(--accent-amber)';
       el.adminSyncStatusBadge.style.borderColor = 'rgba(180,83,9,0.25)';
+    }
+
+    const lbLocked = isLeaderboardLocked();
+    if (el.adminLeaderboardLockBadge) {
+      el.adminLeaderboardLockBadge.textContent = lbLocked ? t('lockBadgeLocked') : t('lockBadgeOpen');
+      el.adminLeaderboardLockBadge.style.backgroundColor = lbLocked ? 'var(--status-rose-bg)' : 'var(--status-emerald-bg)';
+      el.adminLeaderboardLockBadge.style.color = lbLocked ? 'var(--status-rose)' : 'var(--status-emerald)';
+      el.adminLeaderboardLockBadge.style.borderColor = lbLocked ? 'var(--status-rose-border)' : 'var(--status-emerald-border)';
+    }
+    if (el.adminLockLeaderboardBtn) {
+      el.adminLockLeaderboardBtn.textContent = lbLocked ? t('btnUnlockLeaderboard') : t('btnLockLeaderboard');
+      el.adminLockLeaderboardBtn.classList.toggle('is-locked', lbLocked);
     }
 
     el.teacherAccountsPills.innerHTML = '';
@@ -2508,6 +2656,46 @@
   });
 
   el.exportCsvBtn.addEventListener('click', exportResultsCsv);
+
+  if (el.adminLockLeaderboardBtn) {
+    el.adminLockLeaderboardBtn.addEventListener('click', async () => {
+      if (!state.adminUnlocked) return;
+      const teacher = getActiveTeacher();
+      const willLock = !isLeaderboardLocked();
+      if (willLock) {
+        clearActiveQuizSession();
+        state.adminConfig.leaderboardLocked = true;
+        state.adminConfig.leaderboardLockedBy = teacher ? teacher.name : 'Teacher';
+        state.adminConfig.leaderboardLockedAt = new Date().toLocaleString('en-GB', {
+          day: '2-digit',
+          month: 'short',
+          hour: '2-digit',
+          minute: '2-digit'
+        });
+        state.adminConfig.frozenLeaderboard = buildRankedLeaderboardSnapshot();
+      } else {
+        state.adminConfig.leaderboardLocked = false;
+        state.adminConfig.leaderboardLockedBy = '';
+        state.adminConfig.leaderboardLockedAt = '';
+        state.adminConfig.frozenLeaderboard = null;
+      }
+      saveAdminConfig();
+      if (state.cloudEnabled) {
+        await sendAdminCloudAction('saveConfig', { adminConfig: state.adminConfig });
+      }
+      applyLeaderboardLockState();
+      renderHomeCheckpointCard();
+      renderLeaderboardView();
+      renderAdminView();
+    });
+  }
+
+  if (el.quizLockGoBoardBtn) {
+    el.quizLockGoBoardBtn.addEventListener('click', () => switchView('leaderboard'));
+  }
+  if (el.quizLockGoResultsBtn) {
+    el.quizLockGoResultsBtn.addEventListener('click', () => switchView('results'));
+  }
 
   // Accessibility Modal
   el.openA11yBtn.addEventListener('click', () => el.a11yModal.classList.add('open'));

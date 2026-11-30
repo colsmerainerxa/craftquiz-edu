@@ -1828,6 +1828,59 @@ html.high-contrast .hint-btn:hover:not(:disabled) {
   background-color: var(--surface-card);
 }
 
+/* Leaderboard & Retry Lock Styles */
+.lock-banner {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.72rem 0.95rem;
+  border-radius: var(--radius-md);
+  background-color: var(--status-rose-bg);
+  border: 1px solid var(--status-rose-border);
+  color: var(--status-rose);
+  font-size: 0.84rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.lock-notice-card {
+  text-align: center;
+  padding: 2.2rem 1.5rem;
+}
+
+.btn-lock-lb {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.62rem 1rem;
+  border-radius: var(--radius-md);
+  font-size: 0.85rem;
+  font-weight: 700;
+  background-color: var(--status-rose-bg);
+  color: var(--status-rose);
+  border: 1px solid var(--status-rose-border);
+  transition: all 150ms ease;
+}
+
+.btn-lock-lb:hover {
+  filter: brightness(0.96);
+}
+
+.btn-lock-lb.is-locked {
+  background-color: var(--status-emerald-bg);
+  color: var(--status-emerald);
+  border-color: var(--status-emerald-border);
+}
+
+.btn-primary:disabled,
+.btn-secondary:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+  transform: none !important;
+  box-shadow: none !important;
+}
+
 /* Mobile Bottom Nav (Aksalens mobile responsiveness) */
 .mobile-nav {
   display: none;

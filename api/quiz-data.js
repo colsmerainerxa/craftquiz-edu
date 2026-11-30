@@ -29,7 +29,11 @@ const DEFAULT_STUDENTS = [
 const DEFAULT_CONFIG = {
   secondsPerQuestion: 30,
   allowHints: true,
-  shuffleQuestions: true
+  shuffleQuestions: true,
+  leaderboardLocked: false,
+  leaderboardLockedAt: '',
+  leaderboardLockedBy: '',
+  frozenLeaderboard: null
 };
 
 const KEYS = {
@@ -147,6 +151,10 @@ export async function POST(request) {
     const { action } = body || {};
 
     if (action === 'submitScore') {
+      const adminConfig = await getJson(creds, KEYS.CONFIG, DEFAULT_CONFIG);
+      if (adminConfig && adminConfig.leaderboardLocked) {
+        return Response.json({ ok: false, locked: true, error: 'Leaderboard is locked by teacher' }, { status: 403 });
+      }
       const entry = body.entry;
       if (!entry || !entry.name || typeof entry.score !== 'number') {
         return Response.json({ ok: false, error: 'Invalid score entry' }, { status: 400 });
@@ -159,6 +167,10 @@ export async function POST(request) {
     }
 
     if (action === 'saveCheckpoint') {
+      const adminConfig = await getJson(creds, KEYS.CONFIG, DEFAULT_CONFIG);
+      if (adminConfig && adminConfig.leaderboardLocked) {
+        return Response.json({ ok: false, locked: true, error: 'Leaderboard is locked by teacher' }, { status: 403 });
+      }
       const studentName = String(body.studentName || '').trim();
       const checkpoint = body.checkpoint;
       if (!studentName || !checkpoint || typeof checkpoint !== 'object') {
