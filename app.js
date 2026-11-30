@@ -1245,10 +1245,12 @@
       el.retryWrongBtn.style.display = 'inline-flex';
       el.retryWrongBtn.textContent = `Re-Quiz Wrong Questions (${wrongCount} Qs)`;
       el.playAgainBtn.className = 'btn-secondary';
-    } else if (cp && masteredCount >= totalBank) {
+    } else if (cp && wrongCount === 0 && (masteredCount >= totalBank || (state.quizMode === 'wrong' && total > 0))) {
       el.resultsCheckpointBanner.style.display = 'block';
       el.resultsCheckpointBanner.classList.add('is-cleared');
-      el.resultsCheckpointText.textContent = `🎉 Checkpoint Cleared! ${state.selectedStudent} answered all ${totalBank}/${totalBank} questions on the first try!`;
+      el.resultsCheckpointText.textContent = masteredCount >= totalBank
+        ? `🎉 Checkpoint Cleared! ${state.selectedStudent} answered all ${totalBank}/${totalBank} questions on the first try!`
+        : `🎉 Wrong Questions Cleared! ${state.selectedStudent} mastered ${masteredCount}/${totalBank} questions so far.`;
       el.retryWrongBtn.style.display = 'none';
       el.playAgainBtn.className = 'btn-primary';
     } else {
