@@ -8,7 +8,7 @@
     PREFS: 'craftquiz_prefs_v2',
     ROSTER: 'craftquiz_roster_v2',
     TEACHERS: 'craftquiz_teachers_v2',
-    ADMIN_CFG: 'craftquiz_admin_cfg_v2',
+    ADMIN_CFG: 'craftquiz_admin_cfg_v3',
     CHECKPOINTS: 'craftquiz_checkpoints_v2'
   };
 
@@ -48,7 +48,7 @@
     adminConfig: {
       secondsPerQuestion: 30,
       allowHints: true,
-      shuffleQuestions: false
+      shuffleQuestions: true
     },
     prefs: {
       highContrast: false,
@@ -149,8 +149,8 @@
       secPerQDesc: 'Adjust how much time students have per question.',
       allowHintsTitle: 'Allow Student Hints',
       allowHintsDesc: 'Show or hide the "Show Hint" button during the quiz.',
-      shuffleOrderTitle: 'Shuffle Question Order',
-      shuffleOrderDesc: 'Randomize question order each time a quiz starts from Q1.',
+      shuffleOrderTitle: 'Shuffle Questions & Answers',
+      shuffleOrderDesc: 'Randomize question and answer choice order each time a quiz starts.',
       changePwLabel: 'Change Password',
       newPwPlaceholder: 'New password (4+ chars)',
       savePwBtn: 'Save Password',
@@ -332,8 +332,8 @@
       secPerQDesc: 'Atur waktu kecepatan menjawab per soal untuk murid.',
       allowHintsTitle: 'Izinkan Petunjuk Murid',
       allowHintsDesc: 'Tampilkan atau sembunyikan tombol "Lihat Petunjuk" saat kuis.',
-      shuffleOrderTitle: 'Acak Urutan Soal',
-      shuffleOrderDesc: 'Acak urutan soal setiap kali kuis dimulai dari Nomor 1.',
+      shuffleOrderTitle: 'Acak Urutan Soal & Jawaban',
+      shuffleOrderDesc: 'Acak urutan soal serta posisi pilihan jawaban setiap kali kuis dimulai.',
       changePwLabel: 'Ubah Kata Sandi',
       newPwPlaceholder: 'Kata sandi baru (4+ huruf)',
       savePwBtn: 'Simpan Sandi',
@@ -1137,9 +1137,12 @@
   }
 
   // Quiz Session Setup (Always starts from Question 1!)
-  function prepareQuestionEntry(rawQ) {
+  function prepareQuestionEntry(rawQ, savedOrder = null) {
     const indices = rawQ.options.map((_, idx) => idx);
-    const orderedIndices = state.adminConfig.shuffleQuestions ? shuffleArray(indices) : indices;
+    const hasSavedOrder = Array.isArray(savedOrder) && savedOrder.length === indices.length;
+    const orderedIndices = hasSavedOrder
+      ? savedOrder.slice()
+      : (state.adminConfig.shuffleQuestions ? shuffleArray(indices) : indices);
     return {
       ...rawQ,
       displayOrder: orderedIndices,
@@ -1181,6 +1184,7 @@
       mode: state.quizMode,
       category: state.category,
       deckIds: state.deck.map((item) => item.id),
+      deckOrders: state.deck.map((item) => item.displayOrder),
       resumeIndex: resumeIdx,
       score: state.score,
       streak: state.streak,
@@ -1211,7 +1215,7 @@
     const ordered = state.adminConfig.shuffleQuestions ? shuffleArray(source) : source.slice();
     state.isLoggedIn = true;
     state.quizMode = 'full';
-    state.deck = ordered.map(prepareQuestionEntry);
+    state.deck = ordered.map((q) => prepareQuestionEntry(q));
     state.currentIndex = 0;
     state.score = 0;
     state.streak = 0;
@@ -1265,7 +1269,7 @@
     state.isLoggedIn = true;
     state.quizMode = 'wrong';
     state.category = 'Wrong Questions';
-    state.deck = ordered.map(prepareQuestionEntry);
+    state.deck = ordered.map((q) => prepareQuestionEntry(q));
     state.currentIndex = 0;
     state.score = 0;
     state.streak = 0;
@@ -1300,8 +1304,11 @@
     }
 
     const qMap = new Map(DATA.questions.map((q) => [q.id, q]));
-    const restoredDeck = prog.deckIds.map((id) => qMap.get(id)).filter(Boolean);
-    if (restoredDeck.length === 0) {
+    const savedOrders = Array.isArray(prog.deckOrders) ? prog.deckOrders : [];
+    const restoredPairs = prog.deckIds
+      .map((id, idx) => ({ q: qMap.get(id), order: savedOrders[idx] || null }))
+      .filter((item) => Boolean(item.q));
+    if (restoredPairs.length === 0) {
       startQuizFromBeginning('All');
       return;
     }
@@ -1309,7 +1316,7 @@
     state.isLoggedIn = true;
     state.quizMode = prog.mode === 'wrong' ? 'wrong' : 'full';
     state.category = prog.category || 'All';
-    state.deck = restoredDeck.map(prepareQuestionEntry);
+    state.deck = restoredPairs.map((item) => prepareQuestionEntry(item.q, item.order));
     state.score = Number(prog.score) || 0;
     state.streak = Number(prog.streak) || 0;
     state.bestStreak = Number(prog.bestStreak) || 0;

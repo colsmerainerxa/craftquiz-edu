@@ -29,7 +29,7 @@ const DEFAULT_STUDENTS = [
 const DEFAULT_CONFIG = {
   secondsPerQuestion: 30,
   allowHints: true,
-  shuffleQuestions: false
+  shuffleQuestions: true
 };
 
 const KEYS = {
