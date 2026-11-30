@@ -41,8 +41,14 @@ const KEYS = {
   ROSTER: 'craftquiz:v1:roster',
   TEACHERS: 'craftquiz:v1:teachers',
   CONFIG: 'craftquiz:v1:config',
-  CHECKPOINTS: 'craftquiz:v1:checkpoints'
+  CHECKPOINTS: 'craftquiz:v1:checkpoints',
+  DELETED: 'craftquiz:v1:deleted_attempts'
 };
+
+function getAttemptSig(a) {
+  if (!a || typeof a !== 'object') return '';
+  return `${a.name || ''}|${a.score}|${a.correctCount ?? ''}|${a.total ?? ''}|${a.date || ''}`;
+}
 
 function getRedisCreds() {
   const url = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL || '';
@@ -179,19 +185,25 @@ export async function POST(request) {
       const incomingAttempts = Array.isArray(body.attempts) ? body.attempts.slice(0, 100) : [];
       const incomingCheckpoints = body.checkpoints && typeof body.checkpoints === 'object' ? body.checkpoints : {};
 
-      const [serverAttempts, serverCheckpoints] = await Promise.all([
+      const [serverAttempts, serverCheckpoints, deletedMeta] = await Promise.all([
         getJson(creds, KEYS.ATTEMPTS, []),
-        getJson(creds, KEYS.CHECKPOINTS, {})
+        getJson(creds, KEYS.CHECKPOINTS, {}),
+        getJson(creds, KEYS.DELETED, { clearedAt: 0, ids: [], sigs: [] })
       ]);
 
-      const attemptSig = (a) => `${a.name || ''}|${a.score}|${a.correctCount ?? ''}|${a.total ?? ''}|${a.date || ''}`;
+      const clearedAt = Number(deletedMeta?.clearedAt) || 0;
+      const deletedIds = new Set(Array.isArray(deletedMeta?.ids) ? deletedMeta.ids : []);
+      const deletedSigs = new Set(Array.isArray(deletedMeta?.sigs) ? deletedMeta.sigs : []);
+
       const seenIds = new Set(serverAttempts.filter((a) => a && a.id).map((a) => a.id));
-      const seenSigs = new Set(serverAttempts.filter(Boolean).map(attemptSig));
+      const seenSigs = new Set(serverAttempts.filter(Boolean).map(getAttemptSig));
 
       const addedAttempts = [];
       incomingAttempts.forEach((entry) => {
         if (!entry || !entry.name || typeof entry.score !== 'number') return;
-        const sig = attemptSig(entry);
+        const sig = getAttemptSig(entry);
+        if (clearedAt && entry.id && Number(entry.id) <= clearedAt) return;
+        if ((entry.id && deletedIds.has(entry.id)) || deletedSigs.has(sig)) return;
         if ((entry.id && seenIds.has(entry.id)) || seenSigs.has(sig)) return;
         if (entry.id) seenIds.add(entry.id);
         seenSigs.add(sig);
@@ -212,6 +224,7 @@ export async function POST(request) {
 
         const existingCp = nextCheckpoints[cleanName];
         const localUpdated = Number(localCp.updatedAt) || 0;
+        if (clearedAt && localUpdated > 0 && localUpdated <= clearedAt) return;
         const serverUpdated = existingCp ? (Number(existingCp.updatedAt) || 0) : -1;
         if (!existingCp || localUpdated > serverUpdated) {
           nextCheckpoints[cleanName] = {
@@ -313,18 +326,44 @@ export async function POST(request) {
       }
 
       if (subAction === 'deleteAttempt') {
-        const attempts = await getJson(creds, KEYS.ATTEMPTS, []);
-        const next = attempts.filter((a, idx) =>
-          payload?.id ? a.id !== payload.id : idx !== payload?.index
-        );
-        await setJson(creds, KEYS.ATTEMPTS, next);
+        const [attempts, deletedMeta] = await Promise.all([
+          getJson(creds, KEYS.ATTEMPTS, []),
+          getJson(creds, KEYS.DELETED, { clearedAt: 0, ids: [], sigs: [] })
+        ]);
+        let removed = null;
+        let removedOnce = false;
+        const next = attempts.filter((a, idx) => {
+          if (removedOnce) return true;
+          const match = payload?.id ? a.id === payload.id : idx === payload?.index;
+          if (match) {
+            removed = a;
+            removedOnce = true;
+            return false;
+          }
+          return true;
+        });
+        const nextDeleted = {
+          clearedAt: Number(deletedMeta?.clearedAt) || 0,
+          ids: Array.isArray(deletedMeta?.ids) ? deletedMeta.ids.slice(0, 299) : [],
+          sigs: Array.isArray(deletedMeta?.sigs) ? deletedMeta.sigs.slice(0, 299) : []
+        };
+        if (removed) {
+          if (removed.id && !nextDeleted.ids.includes(removed.id)) nextDeleted.ids.unshift(removed.id);
+          const sig = getAttemptSig(removed);
+          if (sig && !nextDeleted.sigs.includes(sig)) nextDeleted.sigs.unshift(sig);
+        }
+        await Promise.all([
+          setJson(creds, KEYS.ATTEMPTS, next),
+          setJson(creds, KEYS.DELETED, nextDeleted)
+        ]);
         return Response.json({ ok: true, attempts: next });
       }
 
       if (subAction === 'clearScores') {
         await Promise.all([
           setJson(creds, KEYS.ATTEMPTS, []),
-          setJson(creds, KEYS.CHECKPOINTS, {})
+          setJson(creds, KEYS.CHECKPOINTS, {}),
+          setJson(creds, KEYS.DELETED, { clearedAt: Date.now(), ids: [], sigs: [] })
         ]);
         return Response.json({ ok: true, attempts: [], checkpoints: {} });
       }

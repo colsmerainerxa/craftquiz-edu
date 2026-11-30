@@ -1026,16 +1026,28 @@
       (serverLeaderboard || []).filter(Boolean).map(getAttemptSignature)
     );
 
+    const syncMarks = getCloudSyncMarks();
+    const syncedKeys = new Set(Array.isArray(syncMarks.syncedAttemptKeys) ? syncMarks.syncedAttemptKeys : []);
+    const getEntryKey = (entry) => (entry.id ? `id:${entry.id}` : `sig:${getAttemptSignature(entry)}`);
+
     const localAttempts = getLeaderboard();
     const missingAttempts = localAttempts.filter((entry) => {
       if (!entry || !entry.name || typeof entry.score !== 'number') return false;
-      if (entry.id && serverIds.has(entry.id)) return false;
       const sig = getAttemptSignature(entry);
-      if (serverSigs.has(sig)) return false;
+      const entryKey = getEntryKey(entry);
+      if (syncedKeys.has(entryKey) || syncedKeys.has(`sig:${sig}`)) return false;
+      if (entry.id && serverIds.has(entry.id)) {
+        syncedKeys.add(entryKey);
+        return false;
+      }
+      if (serverSigs.has(sig)) {
+        syncedKeys.add(entryKey);
+        syncedKeys.add(`sig:${sig}`);
+        return false;
+      }
       return true;
     });
 
-    const syncMarks = getCloudSyncMarks();
     const checkpointsToSync = {};
     const syncedTimes = {};
     Object.keys(state.checkpoints || {}).forEach((name) => {
@@ -1051,6 +1063,9 @@
 
     const checkpointKeys = Object.keys(checkpointsToSync);
     if (missingAttempts.length === 0 && checkpointKeys.length === 0) {
+      if (syncedKeys.size > (Array.isArray(syncMarks.syncedAttemptKeys) ? syncMarks.syncedAttemptKeys.length : 0)) {
+        saveCloudSyncMarks({ ...syncMarks, syncedAttemptKeys: Array.from(syncedKeys).slice(-400) });
+      }
       return false;
     }
 
@@ -1063,9 +1078,17 @@
       return false;
     }
 
-    const nextMarks = { ...syncMarks, ...syncedTimes };
+    missingAttempts.forEach((entry) => {
+      syncedKeys.add(getEntryKey(entry));
+      syncedKeys.add(`sig:${getAttemptSignature(entry)}`);
+    });
+    const nextMarks = {
+      ...syncMarks,
+      ...syncedTimes,
+      syncedAttemptKeys: Array.from(syncedKeys).slice(-400)
+    };
     saveCloudSyncMarks(nextMarks);
-    return true;
+    return (Number(res.syncedAttempts) || 0) > 0 || (Number(res.syncedCheckpoints) || 0) > 0;
   }
 
   async function syncPublicStateFromCloud(studentName = '', allowAutoPush = true) {
@@ -2057,6 +2080,12 @@
     saveToLeaderboard(entry);
     const submitRes = await apiRequest('POST', { action: 'submitScore', entry });
     if (submitRes.ok && submitRes.cloudEnabled) {
+      const marks = getCloudSyncMarks();
+      const syncedKeys = new Set(Array.isArray(marks.syncedAttemptKeys) ? marks.syncedAttemptKeys : []);
+      if (entry.id) syncedKeys.add(`id:${entry.id}`);
+      syncedKeys.add(`sig:${getAttemptSignature(entry)}`);
+      marks.syncedAttemptKeys = Array.from(syncedKeys).slice(-400);
+      saveCloudSyncMarks(marks);
       if (!state.cloudEnabled) {
         state.cloudEnabled = true;
         await syncPublicStateFromCloud(state.selectedStudent || '', true);
@@ -2479,8 +2508,9 @@
             }
             const allLocal = getLeaderboard().filter((item) => {
               if (!item) return false;
-              if (rec.id && item.id) return item.id !== rec.id;
-              return getAttemptSignature(item) !== getAttemptSignature(rec);
+              if (rec.id && item.id && item.id === rec.id) return false;
+              if (getAttemptSignature(item) === getAttemptSignature(rec)) return false;
+              return true;
             });
             try { localStorage.setItem(STORAGE_KEYS.LEADERBOARD, JSON.stringify(allLocal)); } catch (_) {}
           } else {
