@@ -9,7 +9,8 @@
     ROSTER: 'craftquiz_roster_v2',
     TEACHERS: 'craftquiz_teachers_v2',
     ADMIN_CFG: 'craftquiz_admin_cfg_v3',
-    CHECKPOINTS: 'craftquiz_checkpoints_v2'
+    CHECKPOINTS: 'craftquiz_checkpoints_v2',
+    CLOUD_SYNC_MARKS: 'craftquiz_cloud_sync_marks_v1'
   };
 
   const LETTERS = ['A', 'B', 'C', 'D'];
@@ -762,18 +763,51 @@
     try { localStorage.setItem(STORAGE_KEYS.CHECKPOINTS, JSON.stringify(state.checkpoints)); } catch (_) {}
   }
 
+  function getAttemptSignature(a) {
+    if (!a || typeof a !== 'object') return '';
+    return `${a.name || ''}|${a.score}|${a.correctCount ?? ''}|${a.total ?? ''}|${a.date || ''}`;
+  }
+
+  function getCloudSyncMarks() {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(STORAGE_KEYS.CLOUD_SYNC_MARKS));
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  function saveCloudSyncMarks(marks) {
+    try { localStorage.setItem(STORAGE_KEYS.CLOUD_SYNC_MARKS, JSON.stringify(marks || {})); } catch (_) {}
+  }
+
+  function hasMeaningfulCheckpoint(cp) {
+    if (!cp || typeof cp !== 'object') return false;
+    return (
+      (Array.isArray(cp.missedIds) && cp.missedIds.length > 0) ||
+      (Array.isArray(cp.masteredIds) && cp.masteredIds.length > 0) ||
+      Boolean(cp.inProgress)
+    );
+  }
+
   async function saveStudentCheckpoint(name, cp, syncToCloud = true) {
     if (!name) return;
     const normalized = normalizeCheckpoint(cp);
     normalized.updatedAt = Date.now();
     state.checkpoints[name] = normalized;
     saveCheckpointsMap();
-    if (syncToCloud && state.cloudEnabled) {
-      await apiRequest('POST', {
+    if (syncToCloud && !isLeaderboardLocked()) {
+      const res = await apiRequest('POST', {
         action: 'saveCheckpoint',
         studentName: name,
         checkpoint: normalized
       });
+      if (res.ok && res.cloudEnabled) {
+        state.cloudEnabled = true;
+        const marks = getCloudSyncMarks();
+        marks[name] = normalized.updatedAt;
+        saveCloudSyncMarks(marks);
+      }
     }
   }
 
@@ -982,7 +1016,59 @@
     }
   }
 
-  async function syncPublicStateFromCloud(studentName = '') {
+  async function pushUnsyncedLocalProgressToCloud(serverLeaderboard = []) {
+    if (isLeaderboardLocked()) return false;
+
+    const serverIds = new Set(
+      (serverLeaderboard || []).filter((item) => item && item.id).map((item) => item.id)
+    );
+    const serverSigs = new Set(
+      (serverLeaderboard || []).filter(Boolean).map(getAttemptSignature)
+    );
+
+    const localAttempts = getLeaderboard();
+    const missingAttempts = localAttempts.filter((entry) => {
+      if (!entry || !entry.name || typeof entry.score !== 'number') return false;
+      if (entry.id && serverIds.has(entry.id)) return false;
+      const sig = getAttemptSignature(entry);
+      if (serverSigs.has(sig)) return false;
+      return true;
+    });
+
+    const syncMarks = getCloudSyncMarks();
+    const checkpointsToSync = {};
+    const syncedTimes = {};
+    Object.keys(state.checkpoints || {}).forEach((name) => {
+      const cp = normalizeCheckpoint(state.checkpoints[name]);
+      if (!hasMeaningfulCheckpoint(cp)) return;
+      const effectiveUpdatedAt = cp.updatedAt || 1;
+      const lastSyncedAt = Number(syncMarks[name]) || 0;
+      if (effectiveUpdatedAt > lastSyncedAt) {
+        checkpointsToSync[name] = { ...cp, updatedAt: cp.updatedAt || Date.now() };
+        syncedTimes[name] = checkpointsToSync[name].updatedAt;
+      }
+    });
+
+    const checkpointKeys = Object.keys(checkpointsToSync);
+    if (missingAttempts.length === 0 && checkpointKeys.length === 0) {
+      return false;
+    }
+
+    const res = await apiRequest('POST', {
+      action: 'syncLocalProgress',
+      attempts: missingAttempts,
+      checkpoints: checkpointsToSync
+    });
+    if (!res.ok || !res.cloudEnabled) {
+      return false;
+    }
+
+    const nextMarks = { ...syncMarks, ...syncedTimes };
+    saveCloudSyncMarks(nextMarks);
+    return true;
+  }
+
+  async function syncPublicStateFromCloud(studentName = '', allowAutoPush = true) {
     const qs = studentName ? `?student=${encodeURIComponent(studentName)}` : '';
     const res = await apiRequest('GET', null, qs);
     if (!res.ok || !res.cloudEnabled) {
@@ -1004,11 +1090,27 @@
       state.cloudStudentAttempts = res.studentAttempts;
     }
     if (studentName && res.studentCheckpoint) {
-      state.checkpoints[studentName] = normalizeCheckpoint(res.studentCheckpoint);
-      saveCheckpointsMap();
+      const serverCp = normalizeCheckpoint(res.studentCheckpoint);
+      const localCp = getStudentCheckpoint(studentName);
+      const localNewer = hasMeaningfulCheckpoint(localCp) && (Number(localCp.updatedAt) || 0) > (Number(serverCp.updatedAt) || 0);
+      if (!localNewer) {
+        state.checkpoints[studentName] = serverCp;
+        saveCheckpointsMap();
+        const marks = getCloudSyncMarks();
+        marks[studentName] = serverCp.updatedAt || Date.now();
+        saveCloudSyncMarks(marks);
+      }
     }
     if (Array.isArray(res.leaderboard)) {
       state.cloudLeaderboard = res.leaderboard;
+    }
+
+    if (allowAutoPush && !isLeaderboardLocked()) {
+      const pushed = await pushUnsyncedLocalProgressToCloud(res.leaderboard || []);
+      if (pushed) {
+        await syncPublicStateFromCloud(studentName, false);
+        return;
+      }
     }
 
     renderStudentDropdown(el.studentSearchInput.value === state.selectedStudent ? '' : el.studentSearchInput.value);
@@ -1953,8 +2055,12 @@
 
     updateRecordIfHigher(entryScore);
     saveToLeaderboard(entry);
-    if (state.cloudEnabled) {
-      await apiRequest('POST', { action: 'submitScore', entry });
+    const submitRes = await apiRequest('POST', { action: 'submitScore', entry });
+    if (submitRes.ok && submitRes.cloudEnabled) {
+      if (!state.cloudEnabled) {
+        state.cloudEnabled = true;
+        await syncPublicStateFromCloud(state.selectedStudent || '', true);
+      }
     }
 
     switchView('results');
@@ -2367,7 +2473,16 @@
         delRowBtn.addEventListener('click', async () => {
           if (state.cloudEnabled) {
             const res = await sendAdminCloudAction('deleteAttempt', { id: rec.id, index: idx });
-            if (res.ok && Array.isArray(res.attempts)) state.cloudAttempts = res.attempts;
+            if (res.ok && Array.isArray(res.attempts)) {
+              state.cloudAttempts = res.attempts;
+              state.cloudLeaderboard = res.attempts;
+            }
+            const allLocal = getLeaderboard().filter((item) => {
+              if (!item) return false;
+              if (rec.id && item.id) return item.id !== rec.id;
+              return getAttemptSignature(item) !== getAttemptSignature(rec);
+            });
+            try { localStorage.setItem(STORAGE_KEYS.LEADERBOARD, JSON.stringify(allLocal)); } catch (_) {}
           } else {
             const all = getLeaderboard();
             all.splice(idx, 1);
@@ -2640,13 +2755,13 @@
     if (state.cloudEnabled) {
       const res = await sendAdminCloudAction('clearScores', {});
       if (res.ok) state.cloudAttempts = [];
-    } else {
-      try {
-        localStorage.removeItem(STORAGE_KEYS.LEADERBOARD);
-        localStorage.removeItem(STORAGE_KEYS.RECORD);
-        localStorage.removeItem(STORAGE_KEYS.CHECKPOINTS);
-      } catch (_) {}
     }
+    try {
+      localStorage.removeItem(STORAGE_KEYS.LEADERBOARD);
+      localStorage.removeItem(STORAGE_KEYS.RECORD);
+      localStorage.removeItem(STORAGE_KEYS.CHECKPOINTS);
+      localStorage.removeItem(STORAGE_KEYS.CLOUD_SYNC_MARKS);
+    } catch (_) {}
     state.checkpoints = {};
     state.cloudStudentAttempts = [];
     state.cloudLeaderboard = [];

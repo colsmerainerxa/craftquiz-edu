@@ -117,6 +117,7 @@ export async function GET(request) {
       ? checkpoints[studentName]
       : null;
     const leaderboard = attempts.map((a) => ({
+      id: a.id,
       name: a.name,
       score: a.score,
       accuracy: a.accuracy,
@@ -160,10 +161,91 @@ export async function POST(request) {
         return Response.json({ ok: false, error: 'Invalid score entry' }, { status: 400 });
       }
       const attempts = await getJson(creds, KEYS.ATTEMPTS, []);
-      attempts.unshift(entry);
-      const trimmed = attempts.slice(0, 500);
-      await setJson(creds, KEYS.ATTEMPTS, trimmed);
+      const alreadyExists = entry.id && attempts.some((a) => a && a.id === entry.id);
+      if (!alreadyExists) {
+        attempts.unshift(entry);
+        const trimmed = attempts.slice(0, 500);
+        await setJson(creds, KEYS.ATTEMPTS, trimmed);
+      }
       return Response.json({ ok: true, cloudEnabled: true });
+    }
+
+    if (action === 'syncLocalProgress') {
+      const adminConfig = await getJson(creds, KEYS.CONFIG, DEFAULT_CONFIG);
+      if (adminConfig && adminConfig.leaderboardLocked) {
+        return Response.json({ ok: false, locked: true, error: 'Leaderboard is locked by teacher' }, { status: 403 });
+      }
+
+      const incomingAttempts = Array.isArray(body.attempts) ? body.attempts.slice(0, 100) : [];
+      const incomingCheckpoints = body.checkpoints && typeof body.checkpoints === 'object' ? body.checkpoints : {};
+
+      const [serverAttempts, serverCheckpoints] = await Promise.all([
+        getJson(creds, KEYS.ATTEMPTS, []),
+        getJson(creds, KEYS.CHECKPOINTS, {})
+      ]);
+
+      const attemptSig = (a) => `${a.name || ''}|${a.score}|${a.correctCount ?? ''}|${a.total ?? ''}|${a.date || ''}`;
+      const seenIds = new Set(serverAttempts.filter((a) => a && a.id).map((a) => a.id));
+      const seenSigs = new Set(serverAttempts.filter(Boolean).map(attemptSig));
+
+      const addedAttempts = [];
+      incomingAttempts.forEach((entry) => {
+        if (!entry || !entry.name || typeof entry.score !== 'number') return;
+        const sig = attemptSig(entry);
+        if ((entry.id && seenIds.has(entry.id)) || seenSigs.has(sig)) return;
+        if (entry.id) seenIds.add(entry.id);
+        seenSigs.add(sig);
+        addedAttempts.push(entry);
+      });
+
+      let mergedCheckpointsCount = 0;
+      const nextCheckpoints = { ...(serverCheckpoints || {}) };
+      Object.keys(incomingCheckpoints).forEach((studentName) => {
+        const cleanName = String(studentName || '').trim();
+        const localCp = incomingCheckpoints[studentName];
+        if (!cleanName || !localCp || typeof localCp !== 'object') return;
+        const hasProgress =
+          (Array.isArray(localCp.missedIds) && localCp.missedIds.length > 0) ||
+          (Array.isArray(localCp.masteredIds) && localCp.masteredIds.length > 0) ||
+          Boolean(localCp.inProgress);
+        if (!hasProgress) return;
+
+        const existingCp = nextCheckpoints[cleanName];
+        const localUpdated = Number(localCp.updatedAt) || 0;
+        const serverUpdated = existingCp ? (Number(existingCp.updatedAt) || 0) : -1;
+        if (!existingCp || localUpdated > serverUpdated) {
+          nextCheckpoints[cleanName] = {
+            missedIds: Array.isArray(localCp.missedIds) ? localCp.missedIds : [],
+            masteredIds: Array.isArray(localCp.masteredIds) ? localCp.masteredIds : [],
+            xpByQuestion: localCp.xpByQuestion && typeof localCp.xpByQuestion === 'object' ? localCp.xpByQuestion : {},
+            bestStreak: Number(localCp.bestStreak) || 0,
+            inProgress: localCp.inProgress && typeof localCp.inProgress === 'object' ? localCp.inProgress : null,
+            updatedAt: localUpdated || Date.now()
+          };
+          mergedCheckpointsCount += 1;
+        }
+      });
+
+      const writes = [];
+      if (addedAttempts.length > 0) {
+        const combined = [...addedAttempts, ...serverAttempts]
+          .sort((a, b) => (Number(b.id) || 0) - (Number(a.id) || 0))
+          .slice(0, 500);
+        writes.push(setJson(creds, KEYS.ATTEMPTS, combined));
+      }
+      if (mergedCheckpointsCount > 0) {
+        writes.push(setJson(creds, KEYS.CHECKPOINTS, nextCheckpoints));
+      }
+      if (writes.length > 0) {
+        await Promise.all(writes);
+      }
+
+      return Response.json({
+        ok: true,
+        cloudEnabled: true,
+        syncedAttempts: addedAttempts.length,
+        syncedCheckpoints: mergedCheckpointsCount
+      });
     }
 
     if (action === 'saveCheckpoint') {
