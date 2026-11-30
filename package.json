@@ -1,0 +1,7 @@
+{
+  "name": "craftquiz-edu",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Minecraft Education Block Coding Quiz (30 Questions, Elementary Edition)"
+}

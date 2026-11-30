@@ -1,0 +1,1517 @@
+(function () {
+  'use strict';
+
+  const DATA = window.QUIZ_DATA;
+  const STORAGE_KEYS = {
+    RECORD: 'craftquiz_best_score_v2',
+    LEADERBOARD: 'craftquiz_leaderboard_v2',
+    PREFS: 'craftquiz_prefs_v2',
+    ROSTER: 'craftquiz_roster_v2',
+    TEACHERS: 'craftquiz_teachers_v2',
+    ADMIN_CFG: 'craftquiz_admin_cfg_v2'
+  };
+
+  const LETTERS = ['A', 'B', 'C', 'D'];
+
+  const state = {
+    view: 'home',
+    category: 'All',
+    selectedStudent: '',
+    roster: [],
+    teachers: [],
+    filteredRoster: [],
+    highlightedOptionIdx: -1,
+    deck: [],
+    currentIndex: 0,
+    score: 0,
+    streak: 0,
+    bestStreak: 0,
+    hintsUsedCount: 0,
+    currentHintRevealed: false,
+    answeredCurrent: false,
+    currentQuestionWrongTries: 0,
+    currentQuestionTriedIndices: new Set(),
+    answers: [],
+    timerId: null,
+    secondsLeft: 30,
+    adminUnlocked: false,
+    activeTeacherId: 'aan',
+    adminPasswordSession: '',
+    cloudEnabled: false,
+    cloudAttempts: [],
+    cloudStudentAttempts: [],
+    cloudLeaderboard: [],
+    adminConfig: {
+      secondsPerQuestion: 30,
+      allowHints: true,
+      shuffleQuestions: false
+    },
+    prefs: {
+      highContrast: false,
+      largeText: false,
+      sound: true
+    }
+  };
+
+  const el = {
+    navButtons: document.querySelectorAll('[data-view]'),
+    views: {
+      home: document.getElementById('view-home'),
+      quiz: document.getElementById('view-quiz'),
+      glossary: document.getElementById('view-glossary'),
+      leaderboard: document.getElementById('view-leaderboard'),
+      results: document.getElementById('view-results'),
+      admin: document.getElementById('view-admin')
+    },
+    brandHomeBtn: document.getElementById('brandHomeBtn'),
+
+    studentCombobox: document.getElementById('studentCombobox'),
+    studentSearchInput: document.getElementById('studentSearchInput'),
+    toggleDropdownBtn: document.getElementById('toggleDropdownBtn'),
+    studentDropdownMenu: document.getElementById('studentDropdownMenu'),
+    selectedStudentPill: document.getElementById('selectedStudentPill'),
+    selectedStudentNameLabel: document.getElementById('selectedStudentNameLabel'),
+    setupErrorMsg: document.getElementById('setupErrorMsg'),
+    startQuizBtn: document.getElementById('startQuizBtn'),
+
+    activeStudentBadge: document.getElementById('activeStudentBadge'),
+    activeTimerConfigBadge: document.getElementById('activeTimerConfigBadge'),
+    liveScorePill: document.getElementById('liveScorePill'),
+    liveStreakPill: document.getElementById('liveStreakPill'),
+    liveRecordPill: document.getElementById('liveRecordPill'),
+    topicPillsContainer: document.getElementById('topicPillsContainer'),
+    restartQuizBtn: document.getElementById('restartQuizBtn'),
+
+    questionCounter: document.getElementById('questionCounter'),
+    timerPill: document.getElementById('timerPill'),
+    timerValue: document.getElementById('timerValue'),
+    difficultyBadge: document.getElementById('difficultyBadge'),
+    categoryBadge: document.getElementById('categoryBadge'),
+    progressFill: document.getElementById('progressFill'),
+    questionTypeTag: document.getElementById('questionTypeTag'),
+    questionText: document.getElementById('questionText'),
+    questionVisualArea: document.getElementById('questionVisualArea'),
+
+    hintRow: document.getElementById('hintRow'),
+    revealHintBtn: document.getElementById('revealHintBtn'),
+    hintBtnLabel: document.getElementById('hintBtnLabel'),
+    hintBox: document.getElementById('hintBox'),
+    hintText: document.getElementById('hintText'),
+
+    optionsGrid: document.getElementById('optionsGrid'),
+    feedbackPanel: document.getElementById('feedbackPanel'),
+    explanationBox: document.getElementById('explanationBox'),
+    feedbackStatus: document.getElementById('feedbackStatus'),
+    xpToast: document.getElementById('xpToast'),
+    explanationText: document.getElementById('explanationText'),
+    nextQuestionBtn: document.getElementById('nextQuestionBtn'),
+    questionDots: document.getElementById('questionDots'),
+
+    glossaryGrid: document.getElementById('glossaryGrid'),
+
+    rankBadge: document.getElementById('rankBadge'),
+    resultsSubtitle: document.getElementById('resultsSubtitle'),
+    resScore: document.getElementById('resScore'),
+    resAccuracy: document.getElementById('resAccuracy'),
+    resCorrectCount: document.getElementById('resCorrectCount'),
+    resBestStreak: document.getElementById('resBestStreak'),
+    resHintsUsed: document.getElementById('resHintsUsed'),
+    playAgainBtn: document.getElementById('playAgainBtn'),
+    goLeaderboardBtn: document.getElementById('goLeaderboardBtn'),
+    changeStudentBtn: document.getElementById('changeStudentBtn'),
+    goGlossaryBtn: document.getElementById('goGlossaryBtn'),
+    categoryBreakdown: document.getElementById('categoryBreakdown'),
+    myHistoryTitle: document.getElementById('myHistoryTitle'),
+    myHistoryList: document.getElementById('myHistoryList'),
+    transparentLeaderboardList: document.getElementById('transparentLeaderboardList'),
+    reviewList: document.getElementById('reviewList'),
+
+    adminLockCard: document.getElementById('adminLockCard'),
+    adminDashboard: document.getElementById('adminDashboard'),
+    adminTeacherSelect: document.getElementById('adminTeacherSelect'),
+    adminPinInput: document.getElementById('adminPinInput'),
+    unlockAdminBtn: document.getElementById('unlockAdminBtn'),
+    adminPinError: document.getElementById('adminPinError'),
+    adminSignedInBadge: document.getElementById('adminSignedInBadge'),
+    adminSyncStatusBadge: document.getElementById('adminSyncStatusBadge'),
+    pinOwnerLabel: document.getElementById('pinOwnerLabel'),
+    teacherAccountsPills: document.getElementById('teacherAccountsPills'),
+    lockAdminBtn: document.getElementById('lockAdminBtn'),
+    exportCsvBtn: document.getElementById('exportCsvBtn'),
+    rosterCountLabel: document.getElementById('rosterCountLabel'),
+    resetRosterBtn: document.getElementById('resetRosterBtn'),
+    newStudentNameInput: document.getElementById('newStudentNameInput'),
+    addStudentBtn: document.getElementById('addStudentBtn'),
+    adminRosterList: document.getElementById('adminRosterList'),
+    adminTimerSelect: document.getElementById('adminTimerSelect'),
+    adminAllowHintsBtn: document.getElementById('adminAllowHintsBtn'),
+    adminShuffleBtn: document.getElementById('adminShuffleBtn'),
+    newAdminPinInput: document.getElementById('newAdminPinInput'),
+    saveAdminPinBtn: document.getElementById('saveAdminPinBtn'),
+    pinSavedMsg: document.getElementById('pinSavedMsg'),
+    adminClearScoresBtn: document.getElementById('adminClearScoresBtn'),
+    adminScoresTbody: document.getElementById('adminScoresTbody'),
+
+    openA11yBtn: document.getElementById('openA11yBtn'),
+    closeA11yBtn: document.getElementById('closeA11yBtn'),
+    a11yModal: document.getElementById('a11yModal'),
+    toggleContrastBtn: document.getElementById('toggleContrastBtn'),
+    toggleLargeTextBtn: document.getElementById('toggleLargeTextBtn'),
+    toggleSoundBtn: document.getElementById('toggleSoundBtn')
+  };
+
+  // Lightweight Web Audio SFX
+  let audioCtx = null;
+  function playTone(type) {
+    if (!state.prefs.sound) return;
+    try {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return;
+      if (!audioCtx) audioCtx = new AudioContextClass();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+
+      const now = audioCtx.currentTime;
+      const playNote = (freq, offset, dur, wave = 'sine', vol = 0.08) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = wave;
+        osc.frequency.setValueAtTime(freq, now + offset);
+        gain.gain.setValueAtTime(vol, now + offset);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + offset + dur);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now + offset);
+        osc.stop(now + offset + dur);
+      };
+
+      if (type === 'correct') {
+        playNote(523.25, 0, 0.12, 'triangle', 0.09);
+        playNote(659.25, 0.09, 0.16, 'triangle', 0.09);
+      } else if (type === 'wrong') {
+        playNote(240, 0, 0.16, 'sawtooth', 0.05);
+        playNote(185, 0.12, 0.22, 'sawtooth', 0.05);
+      } else if (type === 'hint') {
+        playNote(587.33, 0, 0.12, 'sine', 0.06);
+      } else if (type === 'finish') {
+        playNote(523.25, 0, 0.12, 'triangle', 0.08);
+        playNote(659.25, 0.1, 0.12, 'triangle', 0.08);
+        playNote(783.99, 0.2, 0.25, 'triangle', 0.09);
+      }
+    } catch (_) {}
+  }
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function shuffleArray(arr) {
+    const copy = arr.slice();
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  }
+
+  // Persistence helpers
+  function loadStateFromStorage() {
+    try {
+      const savedPrefs = JSON.parse(localStorage.getItem(STORAGE_KEYS.PREFS));
+      if (savedPrefs) state.prefs = Object.assign(state.prefs, savedPrefs);
+    } catch (_) {}
+
+    try {
+      const savedRoster = JSON.parse(localStorage.getItem(STORAGE_KEYS.ROSTER));
+      state.roster = Array.isArray(savedRoster) && savedRoster.length > 0
+        ? savedRoster
+        : DATA.defaultStudents.slice();
+    } catch (_) {
+      state.roster = DATA.defaultStudents.slice();
+    }
+
+    try {
+      const savedTeachers = JSON.parse(localStorage.getItem(STORAGE_KEYS.TEACHERS));
+      state.teachers = Array.isArray(savedTeachers) && savedTeachers.length > 0
+        ? savedTeachers
+        : DATA.defaultTeachers.map((t) => ({ ...t }));
+    } catch (_) {
+      state.teachers = DATA.defaultTeachers.map((t) => ({ ...t }));
+    }
+
+    try {
+      const savedAdmin = JSON.parse(localStorage.getItem(STORAGE_KEYS.ADMIN_CFG));
+      if (savedAdmin) state.adminConfig = Object.assign(state.adminConfig, savedAdmin);
+    } catch (_) {}
+
+    applyPrefs();
+  }
+
+  function savePrefs() {
+    try { localStorage.setItem(STORAGE_KEYS.PREFS, JSON.stringify(state.prefs)); } catch (_) {}
+  }
+
+  function saveRoster() {
+    try { localStorage.setItem(STORAGE_KEYS.ROSTER, JSON.stringify(state.roster)); } catch (_) {}
+  }
+
+  function saveTeachers() {
+    try { localStorage.setItem(STORAGE_KEYS.TEACHERS, JSON.stringify(state.teachers)); } catch (_) {}
+  }
+
+  function saveAdminConfig() {
+    try { localStorage.setItem(STORAGE_KEYS.ADMIN_CFG, JSON.stringify(state.adminConfig)); } catch (_) {}
+  }
+
+  function applyPrefs() {
+    document.documentElement.classList.toggle('high-contrast', !!state.prefs.highContrast);
+    document.documentElement.classList.toggle('large-text', !!state.prefs.largeText);
+    el.toggleContrastBtn.setAttribute('aria-checked', String(!!state.prefs.highContrast));
+    el.toggleLargeTextBtn.setAttribute('aria-checked', String(!!state.prefs.largeText));
+    el.toggleSoundBtn.setAttribute('aria-checked', String(!!state.prefs.sound));
+  }
+
+  function getLeaderboard() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEYS.LEADERBOARD)) || []; } catch (_) { return []; }
+  }
+
+  function getAttemptsForStudent(name) {
+    if (!name) return [];
+    if (state.cloudEnabled) {
+      return state.cloudStudentAttempts.filter((a) => a.name === name);
+    }
+    return getLeaderboard().filter((a) => a.name === name);
+  }
+
+  function getRecord() {
+    if (state.selectedStudent) {
+      const mine = getAttemptsForStudent(state.selectedStudent);
+      return mine.reduce((max, item) => Math.max(max, Number(item.score) || 0), 0);
+    }
+    try { return Number(localStorage.getItem(STORAGE_KEYS.RECORD)) || 0; } catch (_) { return 0; }
+  }
+
+  function updateRecordIfHigher(score) {
+    const current = getRecord();
+    if (!state.selectedStudent && score > current) {
+      try { localStorage.setItem(STORAGE_KEYS.RECORD, String(score)); } catch (_) {}
+    }
+    el.liveRecordPill.textContent = `Best: ${Math.max(current, score)} XP`;
+  }
+
+  function saveToLeaderboard(entry) {
+    const list = getLeaderboard();
+    list.unshift(entry);
+    try { localStorage.setItem(STORAGE_KEYS.LEADERBOARD, JSON.stringify(list)); } catch (_) {}
+    if (state.cloudEnabled) {
+      state.cloudStudentAttempts.unshift(entry);
+      state.cloudLeaderboard.unshift(entry);
+    }
+  }
+
+  async function apiRequest(method, bodyObj, queryStr = '') {
+    try {
+      const opts = { method, headers: { 'Content-Type': 'application/json' } };
+      if (bodyObj) opts.body = JSON.stringify(bodyObj);
+      const res = await fetch(`/api/quiz-data${queryStr}`, opts);
+      if (!res.ok) return { ok: false, status: res.status };
+      const data = await res.json();
+      return { ok: true, ...data };
+    } catch (_) {
+      return { ok: false };
+    }
+  }
+
+  async function syncPublicStateFromCloud(studentName = '') {
+    const qs = studentName ? `?student=${encodeURIComponent(studentName)}` : '';
+    const res = await apiRequest('GET', null, qs);
+    if (!res.ok || !res.cloudEnabled) {
+      state.cloudEnabled = false;
+      return;
+    }
+
+    state.cloudEnabled = true;
+    if (Array.isArray(res.roster) && res.roster.length > 0) {
+      state.roster = res.roster;
+    }
+    if (Array.isArray(res.teachers) && res.teachers.length > 0) {
+      state.teachers = res.teachers.map((t) => ({ id: t.id, name: t.name, pin: '' }));
+    }
+    if (res.adminConfig) {
+      state.adminConfig = Object.assign(state.adminConfig, res.adminConfig);
+    }
+    if (studentName && Array.isArray(res.studentAttempts)) {
+      state.cloudStudentAttempts = res.studentAttempts;
+    }
+    if (Array.isArray(res.leaderboard)) {
+      state.cloudLeaderboard = res.leaderboard;
+    }
+
+    renderStudentDropdown(el.studentSearchInput.value === state.selectedStudent ? '' : el.studentSearchInput.value);
+    updateStatsHeader();
+    if (state.view === 'results') renderResultsView();
+    if (state.view === 'leaderboard') renderLeaderboardView();
+  }
+
+  // Searchable Student & Teacher Combobox Dropdown
+  function renderStudentDropdown(filterText = '') {
+    const query = filterText.trim().toLowerCase();
+    const matchedStudents = state.roster.filter((name) => name.toLowerCase().includes(query));
+    const matchedTeachers = state.teachers
+      .map((t) => t.name)
+      .filter((name) => name.toLowerCase().includes(query));
+
+    state.filteredRoster = [...matchedStudents, ...matchedTeachers];
+    state.highlightedOptionIdx = state.filteredRoster.length > 0 ? 0 : -1;
+
+    el.studentDropdownMenu.innerHTML = '';
+    if (state.filteredRoster.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'combobox-empty';
+      empty.textContent = 'No account found matching "' + filterText + '"';
+      el.studentDropdownMenu.appendChild(empty);
+      return;
+    }
+
+    let flatIdx = 0;
+    const appendGroup = (title, names, isTeacher) => {
+      if (names.length === 0) return;
+      const groupHead = document.createElement('div');
+      groupHead.className = 'combobox-group-label';
+      groupHead.textContent = title;
+      el.studentDropdownMenu.appendChild(groupHead);
+
+      names.forEach((name) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.role = 'option';
+        btn.className = 'combobox-option' + (name === state.selectedStudent ? ' active-opt' : '');
+        btn.dataset.idx = String(flatIdx++);
+
+        const labelSpan = document.createElement('span');
+        labelSpan.textContent = name;
+        btn.appendChild(labelSpan);
+
+        const rightWrap = document.createElement('span');
+        rightWrap.style.display = 'inline-flex';
+        rightWrap.style.alignItems = 'center';
+        rightWrap.style.gap = '0.35rem';
+
+        if (isTeacher) {
+          const badge = document.createElement('span');
+          badge.className = 'teacher-tag';
+          badge.textContent = 'Teacher';
+          rightWrap.appendChild(badge);
+        }
+        if (name === state.selectedStudent) {
+          const mark = document.createElement('span');
+          mark.textContent = '✓';
+          rightWrap.appendChild(mark);
+        }
+        if (rightWrap.childNodes.length > 0) btn.appendChild(rightWrap);
+
+        btn.addEventListener('mousedown', (e) => {
+          e.preventDefault();
+          selectStudent(name);
+        });
+        el.studentDropdownMenu.appendChild(btn);
+      });
+    };
+
+    appendGroup('Students', matchedStudents, false);
+    appendGroup('Teachers (Preview / Demo)', matchedTeachers, true);
+  }
+
+  function openDropdown() {
+    renderStudentDropdown(el.studentSearchInput.value === state.selectedStudent ? '' : el.studentSearchInput.value);
+    el.studentDropdownMenu.classList.add('open');
+    el.studentSearchInput.setAttribute('aria-expanded', 'true');
+  }
+
+  function closeDropdown() {
+    el.studentDropdownMenu.classList.remove('open');
+    el.studentSearchInput.setAttribute('aria-expanded', 'false');
+  }
+
+  function clearActiveQuizSession() {
+    stopTimer();
+    state.deck = [];
+    state.currentIndex = 0;
+    state.score = 0;
+    state.streak = 0;
+    state.bestStreak = 0;
+    state.hintsUsedCount = 0;
+    state.answers = [];
+    state.answeredCurrent = false;
+    state.currentQuestionWrongTries = 0;
+    state.currentQuestionTriedIndices = new Set();
+    state.currentHintRevealed = false;
+  }
+
+  function selectStudent(name) {
+    if (state.selectedStudent && state.selectedStudent !== name) {
+      clearActiveQuizSession();
+    }
+    state.selectedStudent = name;
+    el.studentSearchInput.value = name;
+    el.selectedStudentNameLabel.textContent = name;
+    el.selectedStudentPill.style.display = 'inline-flex';
+    el.setupErrorMsg.classList.remove('visible');
+    closeDropdown();
+    updateStatsHeader();
+    if (state.cloudEnabled) {
+      syncPublicStateFromCloud(name);
+    }
+  }
+
+  function updateActiveOptionHighlight() {
+    const opts = el.studentDropdownMenu.querySelectorAll('.combobox-option');
+    opts.forEach((opt, i) => {
+      opt.classList.toggle('active-opt', i === state.highlightedOptionIdx);
+      if (i === state.highlightedOptionIdx) {
+        opt.scrollIntoView({ block: 'nearest' });
+      }
+    });
+  }
+
+  // View Switching
+  function switchView(viewName) {
+    if (viewName !== 'quiz') {
+      stopTimer();
+    } else if (!state.answeredCurrent && state.deck.length > 0 && state.currentIndex < state.deck.length) {
+      startTimer(true);
+    }
+
+    state.view = viewName;
+    Object.keys(el.views).forEach((key) => {
+      el.views[key].classList.toggle('active', key === viewName);
+    });
+
+    el.navButtons.forEach((btn) => {
+      btn.classList.toggle('pill-active', btn.dataset.view === viewName);
+    });
+
+    if (viewName === 'results') renderResultsView();
+    if (viewName === 'leaderboard') {
+      renderLeaderboardView();
+      if (state.cloudEnabled) syncPublicStateFromCloud(state.selectedStudent || '');
+    }
+    if (viewName === 'admin') renderAdminView();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // Quiz Session Setup (Always starts from Question 1!)
+  function prepareQuestionEntry(rawQ) {
+    const tagged = rawQ.options.map((text, idx) => ({
+      text,
+      isTrue: idx === rawQ.correctIndex
+    }));
+    const ordered = state.adminConfig.shuffleQuestions ? shuffleArray(tagged) : tagged;
+    return {
+      ...rawQ,
+      displayOptions: ordered.map((item) => item.text),
+      displayCorrectIndex: ordered.findIndex((item) => item.isTrue)
+    };
+  }
+
+  function startQuizFromBeginning(categoryOverride) {
+    if (!state.selectedStudent) {
+      switchView('home');
+      el.setupErrorMsg.classList.add('visible');
+      el.studentSearchInput.focus();
+      openDropdown();
+      return;
+    }
+
+    if (typeof categoryOverride === 'string') {
+      state.category = categoryOverride;
+    }
+
+    const source = state.category === 'All'
+      ? DATA.questions
+      : DATA.questions.filter((q) => q.category === state.category);
+
+    const ordered = state.adminConfig.shuffleQuestions ? shuffleArray(source) : source.slice();
+    state.deck = ordered.map(prepareQuestionEntry);
+    state.currentIndex = 0;
+    state.score = 0;
+    state.streak = 0;
+    state.bestStreak = 0;
+    state.hintsUsedCount = 0;
+    state.answers = [];
+    state.answeredCurrent = false;
+    state.currentQuestionWrongTries = 0;
+    state.currentQuestionTriedIndices = new Set();
+    state.currentHintRevealed = false;
+
+    el.activeStudentBadge.textContent = `Student: ${state.selectedStudent}`;
+    el.activeTimerConfigBadge.textContent = `Quiz Mode • ${state.adminConfig.secondsPerQuestion}s/question`;
+    updateStatsHeader();
+    renderTopicPills();
+    switchView('quiz');
+    renderCurrentQuestion();
+  }
+
+  function updateStatsHeader() {
+    el.liveScorePill.textContent = `Score: ${state.score} XP`;
+    el.liveStreakPill.textContent = `Streak: ${state.streak}x`;
+    el.liveRecordPill.textContent = `Best: ${Math.max(getRecord(), state.score)} XP`;
+  }
+
+  function renderTopicPills() {
+    el.topicPillsContainer.innerHTML = '';
+    DATA.categories.forEach((cat) => {
+      const count = cat === 'All'
+        ? DATA.questions.length
+        : DATA.questions.filter((q) => q.category === cat).length;
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'topic-pill' + (state.category === cat ? ' pill-active' : '');
+      btn.textContent = `${cat} (${count})`;
+      btn.addEventListener('click', () => {
+        startQuizFromBeginning(cat);
+      });
+      el.topicPillsContainer.appendChild(btn);
+    });
+  }
+
+  // Countdown Timer (Quizizz-style, no Study Mode)
+  function stopTimer() {
+    if (state.timerId) {
+      clearInterval(state.timerId);
+      state.timerId = null;
+    }
+  }
+
+  function startTimer(resume = false) {
+    stopTimer();
+    el.timerPill.style.display = 'inline-flex';
+    if (!resume) {
+      state.secondsLeft = state.adminConfig.secondsPerQuestion || 30;
+    }
+    updateTimerDisplay();
+
+    state.timerId = setInterval(() => {
+      state.secondsLeft -= 1;
+      updateTimerDisplay();
+      if (state.secondsLeft <= 0) {
+        stopTimer();
+        // Speed bonus ends, but student still keeps trying until they find the correct answer!
+        if (!state.answeredCurrent) {
+          el.explanationBox.className = 'explanation-box is-wrong';
+          el.feedbackStatus.textContent = "Time's up for speed bonus — keep trying!";
+          el.xpToast.textContent = 'Try until correct';
+          el.explanationText.textContent = state.adminConfig.allowHints && !state.currentHintRevealed
+            ? 'No rush! Use Show Hint above if you need a clue, then pick the right answer.'
+            : 'Take your time and choose the right answer to move on!';
+          el.nextQuestionBtn.style.display = 'none';
+          el.feedbackPanel.classList.add('visible');
+        }
+      }
+    }, 1000);
+  }
+
+  function updateTimerDisplay() {
+    el.timerValue.textContent = `${Math.max(0, state.secondsLeft)}s`;
+    el.timerPill.classList.toggle('warning', state.secondsLeft <= 8);
+  }
+
+  // Render MakeCode Visual Block Stack
+  function renderMakeCodeBlocks(blocks) {
+    const stack = document.createElement('div');
+    stack.className = 'mc-block-stack';
+
+    blocks.forEach((blk) => {
+      const blockEl = document.createElement('div');
+      blockEl.className = `mc-block mc-${blk.color || 'agent'}`;
+      if (blk.indent && blk.indent > 0) {
+        blockEl.style.marginLeft = `${blk.indent * 18}px`;
+      }
+
+      blk.parts.forEach((part) => {
+        if (part.startsWith('[') && part.endsWith(']')) {
+          const slot = document.createElement('span');
+          slot.className = 'mc-slot';
+          slot.textContent = part.slice(1, -1);
+          blockEl.appendChild(slot);
+        } else {
+          const txt = document.createElement('span');
+          txt.textContent = part;
+          blockEl.appendChild(txt);
+        }
+      });
+
+      stack.appendChild(blockEl);
+    });
+
+    return stack;
+  }
+
+  function renderCurrentQuestion() {
+    const q = state.deck[state.currentIndex];
+    if (!q) return;
+
+    state.answeredCurrent = false;
+    state.currentQuestionWrongTries = 0;
+    state.currentQuestionTriedIndices = new Set();
+    state.currentHintRevealed = false;
+
+    el.questionCounter.textContent = `Question ${state.currentIndex + 1} of ${state.deck.length}`;
+    el.categoryBadge.textContent = q.category;
+    el.questionTypeTag.textContent = q.typeLabel;
+    el.questionText.textContent = q.question;
+
+    el.difficultyBadge.textContent = q.difficulty;
+    el.difficultyBadge.className = 'diff-badge ' + (
+      q.difficulty === 'Easy' ? 'diff-dasar' : 'diff-menengah'
+    );
+
+    const pct = ((state.currentIndex + 1) / state.deck.length) * 100;
+    el.progressFill.style.width = `${pct}%`;
+
+    // Visual Block Code Area
+    el.questionVisualArea.innerHTML = '';
+    if (Array.isArray(q.blocks) && q.blocks.length > 0) {
+      el.questionVisualArea.appendChild(renderMakeCodeBlocks(q.blocks));
+    }
+
+    // Hint UI (respects Admin setting)
+    el.hintBox.classList.remove('visible');
+    el.hintText.textContent = q.hint;
+    if (state.adminConfig.allowHints) {
+      el.hintRow.style.display = 'flex';
+      el.revealHintBtn.disabled = false;
+      el.hintBtnLabel.textContent = 'Show Hint (H)';
+    } else {
+      el.hintRow.style.display = 'none';
+    }
+
+    // Answer Options (2x2)
+    el.optionsGrid.innerHTML = '';
+    q.displayOptions.forEach((optText, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'option-btn';
+      btn.dataset.index = String(idx);
+
+      const letter = document.createElement('span');
+      letter.className = 'option-letter';
+      letter.textContent = LETTERS[idx];
+
+      const label = document.createElement('span');
+      label.className = 'option-label';
+      label.textContent = optText;
+
+      btn.appendChild(letter);
+      btn.appendChild(label);
+      btn.addEventListener('click', () => handleAnswer(idx, false));
+      el.optionsGrid.appendChild(btn);
+    });
+
+    el.feedbackPanel.classList.remove('visible');
+    el.nextQuestionBtn.textContent =
+      state.currentIndex === state.deck.length - 1
+        ? 'View Final Results →'
+        : 'Next Question →';
+
+    renderQuestionDots();
+    startTimer(false);
+  }
+
+  function revealHint() {
+    if (!state.adminConfig.allowHints || state.currentHintRevealed || state.answeredCurrent) return;
+    state.currentHintRevealed = true;
+    state.hintsUsedCount += 1;
+    el.hintBox.classList.add('visible');
+    el.revealHintBtn.disabled = true;
+    el.hintBtnLabel.textContent = 'Hint Shown';
+    playTone('hint');
+  }
+
+  function handleAnswer(chosenIndex) {
+    if (state.answeredCurrent || chosenIndex < 0 || state.currentQuestionTriedIndices.has(chosenIndex)) return;
+
+    const q = state.deck[state.currentIndex];
+    const isCorrect = chosenIndex === q.displayCorrectIndex;
+    const optionBtns = el.optionsGrid.querySelectorAll('.option-btn');
+
+    if (!isCorrect) {
+      // Wrong choice: NEVER reveal the right answer—mark only this wrong choice and let the student keep trying!
+      state.currentQuestionWrongTries += 1;
+      state.currentQuestionTriedIndices.add(chosenIndex);
+      state.streak = 0;
+      playTone('wrong');
+      updateStatsHeader();
+
+      const wrongBtn = optionBtns[chosenIndex];
+      if (wrongBtn) {
+        wrongBtn.classList.add('wrong');
+        wrongBtn.disabled = true;
+      }
+
+      el.explanationBox.className = 'explanation-box is-wrong';
+      el.feedbackStatus.textContent = 'Not quite right! Try another answer.';
+      el.xpToast.textContent = `Tries: ${state.currentQuestionWrongTries}`;
+      el.explanationText.textContent = state.adminConfig.allowHints && !state.currentHintRevealed
+        ? 'Do not give up! Click Show Hint above for a clue, then choose another option.'
+        : 'Read the question carefully and choose one of the remaining options!';
+      el.nextQuestionBtn.style.display = 'none';
+      el.feedbackPanel.classList.add('visible');
+      return;
+    }
+
+    // Correct choice found!
+    state.answeredCurrent = true;
+    stopTimer();
+
+    const firstTry = state.currentQuestionWrongTries === 0;
+    if (firstTry) {
+      state.streak += 1;
+      state.bestStreak = Math.max(state.bestStreak, state.streak);
+    }
+    const baseXp = firstTry ? 100 : Math.max(40, 100 - state.currentQuestionWrongTries * 25);
+    const speedBonus = firstTry ? Math.max(0, state.secondsLeft * 2) : 0;
+    const streakMult = firstTry ? (state.streak >= 5 ? 2 : state.streak >= 3 ? 1.5 : 1) : 1;
+    const earnedXp = Math.round((baseXp + speedBonus) * streakMult);
+
+    state.score += earnedXp;
+    updateRecordIfHigher(state.score);
+    playTone('correct');
+
+    state.answers.push({
+      question: q,
+      chosenIndex,
+      isCorrect: firstTry, // First-try mastery for accuracy breakdown
+      solved: true,
+      triesCount: state.currentQuestionWrongTries + 1,
+      usedHint: state.currentHintRevealed,
+      earnedXp
+    });
+
+    updateStatsHeader();
+
+    optionBtns.forEach((btn, idx) => {
+      btn.disabled = true;
+      if (idx === q.displayCorrectIndex) {
+        btn.classList.add('correct');
+      } else if (!state.currentQuestionTriedIndices.has(idx)) {
+        btn.classList.add('dimmed');
+      }
+    });
+
+    el.explanationBox.className = 'explanation-box is-correct';
+    if (firstTry) {
+      el.feedbackStatus.textContent = state.streak >= 3
+        ? `Awesome! ${state.streak}x Streak!`
+        : 'Great Job! First Try!';
+    } else {
+      el.feedbackStatus.textContent = `You got it! (${state.currentQuestionWrongTries + 1} tries)`;
+    }
+    el.xpToast.textContent = `+${earnedXp} XP`;
+    el.explanationText.textContent = q.explanation;
+    el.nextQuestionBtn.style.display = 'inline-flex';
+    el.feedbackPanel.classList.add('visible');
+    renderQuestionDots();
+  }
+
+  function nextQuestion() {
+    if (state.currentIndex < state.deck.length - 1) {
+      state.currentIndex += 1;
+      renderCurrentQuestion();
+    } else {
+      finishQuiz();
+    }
+  }
+
+  async function finishQuiz() {
+    stopTimer();
+    playTone('finish');
+    const total = state.deck.length;
+    const correctCount = state.answers.filter((a) => a.isCorrect).length;
+    const accuracy = total > 0 ? Math.round((correctCount / total) * 100) : 0;
+
+    const entry = {
+      id: Date.now(),
+      name: state.selectedStudent || 'Student',
+      score: state.score,
+      correctCount,
+      total,
+      accuracy,
+      hintsUsed: state.hintsUsedCount,
+      bestStreak: state.bestStreak,
+      category: state.category,
+      date: new Date().toLocaleDateString('en-US', { day: 'numeric', month: 'short' })
+    };
+
+    updateRecordIfHigher(state.score);
+    saveToLeaderboard(entry);
+    if (state.cloudEnabled) {
+      await apiRequest('POST', { action: 'submitScore', entry });
+    }
+
+    switchView('results');
+  }
+
+  function renderQuestionDots() {
+    el.questionDots.innerHTML = '';
+    state.deck.forEach((_, idx) => {
+      const dot = document.createElement('span');
+      dot.className = 'q-dot';
+      dot.textContent = String(idx + 1);
+      const ans = state.answers[idx];
+      if (ans) {
+        dot.classList.add(ans.isCorrect ? 'dot-correct' : 'dot-wrong');
+      } else if (idx === state.currentIndex) {
+        dot.classList.add('current');
+      }
+      el.questionDots.appendChild(dot);
+    });
+  }
+
+  function renderGlossary() {
+    el.glossaryGrid.innerHTML = '';
+    DATA.glossary.forEach((item) => {
+      const card = document.createElement('article');
+      card.className = 'card glossary-card';
+
+      const tag = document.createElement('span');
+      tag.className = 'glossary-tag';
+      tag.textContent = item.tag;
+
+      const title = document.createElement('h3');
+      title.textContent = item.title;
+
+      const desc = document.createElement('p');
+      desc.textContent = item.desc;
+
+      const ex = document.createElement('div');
+      ex.className = 'glossary-example';
+      ex.textContent = item.example;
+
+      card.append(tag, title, desc, ex);
+      el.glossaryGrid.appendChild(card);
+    });
+  }
+
+  function getRankTitle(accuracy) {
+    if (accuracy >= 90) return 'Super MakeCode Champion';
+    if (accuracy >= 75) return 'Awesome Agent Builder';
+    if (accuracy >= 55) return 'Rising Code Explorer';
+    return 'Junior Block Builder';
+  }
+
+  function renderResultsView() {
+    const total = state.answers.length;
+    const correctCount = state.answers.filter((a) => a.isCorrect).length;
+    const accuracy = total > 0 ? Math.round((correctCount / total) * 100) : 0;
+
+    el.rankBadge.textContent = total > 0 ? getRankTitle(accuracy) : 'No Quiz Finished Yet';
+    el.resultsSubtitle.textContent = total > 0
+      ? `Student: ${state.selectedStudent} • Topic: ${state.category}`
+      : 'Pick your name on Home and complete the quiz to view your score.';
+
+    el.resScore.textContent = `${state.score} XP`;
+    el.resAccuracy.textContent = `${accuracy}%`;
+    el.resCorrectCount.textContent = `${correctCount}/${total}`;
+    el.resBestStreak.textContent = `${state.bestStreak}x`;
+    el.resHintsUsed.textContent = String(state.hintsUsedCount);
+
+    // Category Breakdown
+    el.categoryBreakdown.innerHTML = '';
+    const cats = DATA.categories.filter((c) => c !== 'All');
+    if (total === 0) {
+      el.categoryBreakdown.innerHTML = '<p style="font-size:0.86rem; color: var(--ink-muted); margin:0;">No answer data yet.</p>';
+    } else {
+      cats.forEach((cat) => {
+        const items = state.answers.filter((a) => a.question.category === cat);
+        if (items.length === 0) return;
+        const ok = items.filter((a) => a.isCorrect).length;
+        const pct = Math.round((ok / items.length) * 100);
+
+        const row = document.createElement('div');
+        row.className = 'cat-bar-row';
+        row.innerHTML = `
+          <div class="cat-bar-label">
+            <span>${escapeHtml(cat)}</span>
+            <span>${ok}/${items.length} (${pct}%)</span>
+          </div>
+          <div class="progress-track" style="margin-bottom:0; height:7px;">
+            <div class="progress-fill" style="width:${pct}%; background-color:${pct >= 70 ? 'var(--status-emerald)' : 'var(--accent-amber)'};"></div>
+          </div>
+        `;
+        el.categoryBreakdown.appendChild(row);
+      });
+    }
+
+    // Private Per-Account Attempt History (Students only see their own attempts!)
+    const mine = getAttemptsForStudent(state.selectedStudent);
+    el.myHistoryTitle.textContent = state.selectedStudent
+      ? `${state.selectedStudent}'s Attempt History`
+      : 'Your Attempt History';
+    el.myHistoryList.innerHTML = '';
+    if (!state.selectedStudent) {
+      el.myHistoryList.innerHTML = '<li class="lb-item" style="color: var(--ink-muted);">Select your name on Home to view your personal attempt history.</li>';
+    } else if (mine.length === 0) {
+      el.myHistoryList.innerHTML = '<li class="lb-item" style="color: var(--ink-muted);">No attempts recorded for your account yet.</li>';
+    } else {
+      mine.slice(0, 10).forEach((entry, idx) => {
+        const li = document.createElement('li');
+        li.className = 'lb-item';
+        li.innerHTML = `
+          <span><span class="lb-rank">Attempt #${mine.length - idx}</span><strong>${entry.correctCount ?? '-'}/${entry.total ?? '-'}</strong> <small style="color:var(--ink-muted)">(${entry.accuracy}% • ${escapeHtml(entry.date)})</small></span>
+          <strong style="color:var(--accent-amber);">${entry.score} XP</strong>
+        `;
+        el.myHistoryList.appendChild(li);
+      });
+    }
+
+    // Answer Review List
+    el.reviewList.innerHTML = '';
+    if (total === 0) {
+      el.reviewList.innerHTML = '<div class="card review-item" style="color:var(--ink-muted); font-size:0.88rem;">No questions answered yet.</div>';
+    } else {
+      state.answers.forEach((ans, idx) => {
+        const card = document.createElement('div');
+        card.className = 'card review-item';
+        const q = ans.question;
+        const rightOpt = `${LETTERS[q.displayCorrectIndex]}. ${q.displayOptions[q.displayCorrectIndex]}`;
+
+        card.innerHTML = `
+          <div class="review-item-head">
+            <span>Question ${idx + 1} • ${escapeHtml(q.category)}</span>
+            <span style="color:${ans.isCorrect ? 'var(--status-emerald)' : 'var(--accent-amber)'};">
+              ${ans.isCorrect ? '✓ First Try' : `✓ Solved in ${ans.triesCount || 2} tries`}${ans.usedHint ? ' • Hint Used' : ''}
+            </span>
+          </div>
+          <p style="margin:0 0 0.45rem; font-weight:700; font-size:0.93rem;">${escapeHtml(q.question)}</p>
+          <p style="margin:0 0 0.25rem; font-size:0.83rem; color:var(--status-emerald);">
+            Correct Answer: <strong>${escapeHtml(rightOpt)}</strong>
+          </p>
+          <p style="margin:0.4rem 0 0; font-size:0.82rem; color:var(--ink-secondary); background:var(--bg-cream); padding:0.55rem 0.75rem; border-radius:8px; border:1px solid var(--border-warm);">
+            <strong>Explanation:</strong> ${escapeHtml(q.explanation)}
+          </p>
+        `;
+        el.reviewList.appendChild(card);
+      });
+    }
+  }
+
+  // Transparent Class Leaderboard (All students can see; Top 5 bold & beautified, #6+ plain)
+  function renderLeaderboardView() {
+    const raw = state.cloudEnabled ? state.cloudLeaderboard : getLeaderboard();
+    const bestByStudent = new Map();
+
+    raw.forEach((entry) => {
+      if (!entry || !entry.name) return;
+      const prev = bestByStudent.get(entry.name);
+      if (
+        !prev ||
+        entry.score > prev.score ||
+        (entry.score === prev.score && entry.accuracy > prev.accuracy)
+      ) {
+        bestByStudent.set(entry.name, entry);
+      }
+    });
+
+    const ranked = Array.from(bestByStudent.values()).sort(
+      (a, b) => b.score - a.score || b.accuracy - a.accuracy
+    );
+
+    el.transparentLeaderboardList.innerHTML = '';
+    if (ranked.length === 0) {
+      el.transparentLeaderboardList.innerHTML =
+        '<li class="lb-row-plain" style="justify-content:center; color:var(--ink-muted);">No scores recorded yet. Finish a quiz to appear on the leaderboard!</li>';
+      return;
+    }
+
+    const medals = ['🥇 #1', '🥈 #2', '🥉 #3', '#4', '#5'];
+    ranked.forEach((entry, idx) => {
+      const li = document.createElement('li');
+      const isMe = state.selectedStudent && entry.name === state.selectedStudent;
+
+      if (idx < 5) {
+        li.className = 'lb-row-top' + (idx === 0 ? ' lb-rank-1' : '');
+        li.innerHTML = `
+          <div style="display:flex; align-items:center; gap:0.75rem; min-width:0;">
+            <span class="lb-top-badge">${medals[idx]}</span>
+            <div style="min-width:0;">
+              <div class="lb-top-name">${escapeHtml(entry.name)}${isMe ? ' (You)' : ''}</div>
+              <div class="lb-top-meta">First-Try: ${entry.accuracy}% • ${escapeHtml(entry.date || '')}</div>
+            </div>
+          </div>
+          <span class="lb-top-score">${entry.score} XP</span>
+        `;
+      } else {
+        li.className = 'lb-row-plain';
+        li.innerHTML = `
+          <span><span class="lb-plain-rank">#${idx + 1}</span> ${escapeHtml(entry.name)}${isMe ? ' (You)' : ''} <small style="color:var(--ink-muted);">(${entry.accuracy}%)</small></span>
+          <span class="lb-plain-score">${entry.score} XP</span>
+        `;
+      }
+
+      el.transparentLeaderboardList.appendChild(li);
+    });
+  }
+
+  // Admin Mode Logic
+  function getActiveTeacher() {
+    return state.teachers.find((t) => t.id === state.activeTeacherId) || state.teachers[0];
+  }
+
+  function renderTeacherSelect() {
+    el.adminTeacherSelect.innerHTML = '';
+    state.teachers.forEach((t) => {
+      const opt = document.createElement('option');
+      opt.value = t.id;
+      opt.textContent = t.name;
+      if (t.id === state.activeTeacherId) opt.selected = true;
+      el.adminTeacherSelect.appendChild(opt);
+    });
+  }
+
+  function renderAdminView() {
+    renderTeacherSelect();
+    el.adminLockCard.style.display = state.adminUnlocked ? 'none' : 'block';
+    el.adminDashboard.style.display = state.adminUnlocked ? 'block' : 'none';
+    if (!state.adminUnlocked) {
+      el.adminPinError.classList.remove('visible');
+      return;
+    }
+
+    const teacher = getActiveTeacher();
+    if (teacher) {
+      el.adminSignedInBadge.textContent = `Signed in: ${teacher.name}`;
+      el.pinOwnerLabel.textContent = teacher.name;
+    }
+
+    if (state.cloudEnabled) {
+      el.adminSyncStatusBadge.textContent = 'Storage: Cloud Sync (Vercel + Redis)';
+      el.adminSyncStatusBadge.style.backgroundColor = 'var(--status-emerald-bg)';
+      el.adminSyncStatusBadge.style.color = 'var(--status-emerald)';
+      el.adminSyncStatusBadge.style.borderColor = 'var(--status-emerald-border)';
+    } else {
+      el.adminSyncStatusBadge.textContent = 'Storage: Local Browser';
+      el.adminSyncStatusBadge.style.backgroundColor = 'var(--accent-amber-soft)';
+      el.adminSyncStatusBadge.style.color = 'var(--accent-amber)';
+      el.adminSyncStatusBadge.style.borderColor = 'rgba(180,83,9,0.25)';
+    }
+
+    el.teacherAccountsPills.innerHTML = '';
+    state.teachers.forEach((t) => {
+      const pill = document.createElement('span');
+      pill.className = 'cat-badge';
+      if (teacher && t.id === teacher.id) {
+        pill.style.backgroundColor = 'var(--status-emerald-bg)';
+        pill.style.color = 'var(--status-emerald)';
+        pill.style.borderColor = 'var(--status-emerald-border)';
+      }
+      pill.textContent = t.name;
+      el.teacherAccountsPills.appendChild(pill);
+    });
+
+    // Settings
+    el.adminTimerSelect.value = String(state.adminConfig.secondsPerQuestion);
+    el.adminAllowHintsBtn.setAttribute('aria-checked', String(!!state.adminConfig.allowHints));
+    el.adminShuffleBtn.setAttribute('aria-checked', String(!!state.adminConfig.shuffleQuestions));
+
+    // Roster list with completion badge
+    const records = state.cloudEnabled ? state.cloudAttempts : getLeaderboard();
+    const completedNames = new Set(records.map((r) => r.name));
+    el.rosterCountLabel.textContent = String(state.roster.length);
+    el.adminRosterList.innerHTML = '';
+
+    state.roster.forEach((name, idx) => {
+      const li = document.createElement('li');
+      li.className = 'roster-admin-item';
+
+      const left = document.createElement('span');
+      const done = completedNames.has(name);
+      left.innerHTML = `<strong>${idx + 1}.</strong> ${escapeHtml(name)} ` +
+        (done
+          ? '<span style="color:var(--status-emerald); font-size:0.74rem; font-weight:700;">(Done)</span>'
+          : '<span style="color:var(--ink-muted); font-size:0.74rem;">(Pending)</span>');
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'danger-pill';
+      delBtn.textContent = 'Remove';
+      delBtn.addEventListener('click', async () => {
+        state.roster.splice(idx, 1);
+        if (state.selectedStudent === name) {
+          state.selectedStudent = '';
+          el.studentSearchInput.value = '';
+          el.selectedStudentPill.style.display = 'none';
+        }
+        saveRoster();
+        renderStudentDropdown('');
+        if (state.cloudEnabled) {
+          await sendAdminCloudAction('saveRoster', { roster: state.roster });
+        }
+        renderAdminView();
+      });
+
+      li.append(left, delBtn);
+      el.adminRosterList.appendChild(li);
+    });
+
+    // Scores Table
+    el.adminScoresTbody.innerHTML = '';
+    if (records.length === 0) {
+      el.adminScoresTbody.innerHTML = '<tr><td colspan="9" style="text-align:center; color:var(--ink-muted);">No student attempts recorded yet.</td></tr>';
+    } else {
+      records.forEach((rec, idx) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${idx + 1}</td>
+          <td><strong>${escapeHtml(rec.name)}</strong></td>
+          <td><strong style="color:var(--accent-amber);">${rec.score} XP</strong></td>
+          <td>${rec.correctCount ?? '-'}/${rec.total ?? '-'}</td>
+          <td>${rec.accuracy}%</td>
+          <td>${rec.hintsUsed ?? 0}</td>
+          <td>${rec.bestStreak ?? 0}x</td>
+          <td>${escapeHtml(rec.date)}</td>
+          <td></td>
+        `;
+        const delTd = tr.lastElementChild;
+        const delRowBtn = document.createElement('button');
+        delRowBtn.type = 'button';
+        delRowBtn.className = 'danger-pill';
+        delRowBtn.textContent = 'Delete';
+        delRowBtn.addEventListener('click', async () => {
+          if (state.cloudEnabled) {
+            const res = await sendAdminCloudAction('deleteAttempt', { id: rec.id, index: idx });
+            if (res.ok && Array.isArray(res.attempts)) state.cloudAttempts = res.attempts;
+          } else {
+            const all = getLeaderboard();
+            all.splice(idx, 1);
+            try { localStorage.setItem(STORAGE_KEYS.LEADERBOARD, JSON.stringify(all)); } catch (_) {}
+          }
+          renderAdminView();
+        });
+        delTd.appendChild(delRowBtn);
+        el.adminScoresTbody.appendChild(tr);
+      });
+    }
+  }
+
+  function exportResultsCsv() {
+    const records = state.cloudEnabled ? state.cloudAttempts : getLeaderboard();
+    const header = ['No', 'Student Name', 'Score XP', 'Correct', 'Total', 'Accuracy %', 'Hints Used', 'Best Streak', 'Topic', 'Date'];
+    const rows = records.map((r, i) => [
+      i + 1,
+      `"${String(r.name).replace(/"/g, '""')}"`,
+      r.score,
+      r.correctCount ?? '',
+      r.total ?? '',
+      r.accuracy,
+      r.hintsUsed ?? 0,
+      r.bestStreak ?? 0,
+      `"${String(r.category || 'All').replace(/"/g, '""')}"`,
+      `"${String(r.date).replace(/"/g, '""')}"`
+    ]);
+
+    const csv = [header.join(','), ...rows.map((r) => r.join(','))].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'craftquiz-minecraft-results.csv';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  // Event Listeners: Navigation
+  el.navButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const target = btn.dataset.view;
+      if (target === 'quiz' && state.deck.length === 0) {
+        startQuizFromBeginning('All');
+      } else {
+        switchView(target);
+      }
+    });
+  });
+
+  el.brandHomeBtn.addEventListener('click', (e) => {
+    e.preventDefault();
+    switchView('home');
+  });
+
+  // Event Listeners: Student Searchable Dropdown
+  el.studentSearchInput.addEventListener('focus', openDropdown);
+  el.studentSearchInput.addEventListener('input', () => {
+    if (el.studentSearchInput.value !== state.selectedStudent) {
+      state.selectedStudent = '';
+      el.selectedStudentPill.style.display = 'none';
+    }
+    renderStudentDropdown(el.studentSearchInput.value);
+    el.studentDropdownMenu.classList.add('open');
+    el.studentSearchInput.setAttribute('aria-expanded', 'true');
+  });
+
+  el.studentSearchInput.addEventListener('keydown', (e) => {
+    const isOpen = el.studentDropdownMenu.classList.contains('open');
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      if (!isOpen) openDropdown();
+      else if (state.filteredRoster.length > 0) {
+        state.highlightedOptionIdx = (state.highlightedOptionIdx + 1) % state.filteredRoster.length;
+        updateActiveOptionHighlight();
+      }
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (isOpen && state.filteredRoster.length > 0) {
+        state.highlightedOptionIdx = (state.highlightedOptionIdx - 1 + state.filteredRoster.length) % state.filteredRoster.length;
+        updateActiveOptionHighlight();
+      }
+    } else if (e.key === 'Enter' && isOpen) {
+      e.preventDefault();
+      if (state.highlightedOptionIdx >= 0 && state.filteredRoster[state.highlightedOptionIdx]) {
+        selectStudent(state.filteredRoster[state.highlightedOptionIdx]);
+      }
+    } else if (e.key === 'Escape') {
+      closeDropdown();
+    }
+  });
+
+  el.toggleDropdownBtn.addEventListener('click', () => {
+    if (el.studentDropdownMenu.classList.contains('open')) closeDropdown();
+    else {
+      el.studentSearchInput.focus();
+      openDropdown();
+    }
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!el.studentCombobox.contains(e.target)) {
+      closeDropdown();
+    }
+  });
+
+  // Start & Retake Quiz (Always starts from Question 1!)
+  el.startQuizBtn.addEventListener('click', () => startQuizFromBeginning('All'));
+  el.restartQuizBtn.addEventListener('click', () => startQuizFromBeginning('All'));
+  el.playAgainBtn.addEventListener('click', () => startQuizFromBeginning('All'));
+
+  el.changeStudentBtn.addEventListener('click', () => {
+    clearActiveQuizSession();
+    state.selectedStudent = '';
+    el.studentSearchInput.value = '';
+    el.selectedStudentPill.style.display = 'none';
+    updateStatsHeader();
+    switchView('home');
+    el.studentSearchInput.focus();
+    openDropdown();
+  });
+
+  el.goGlossaryBtn.addEventListener('click', () => switchView('glossary'));
+  el.goLeaderboardBtn.addEventListener('click', () => switchView('leaderboard'));
+  el.revealHintBtn.addEventListener('click', revealHint);
+  el.nextQuestionBtn.addEventListener('click', nextQuestion);
+
+  // Admin Listeners
+  async function sendAdminCloudAction(subAction, payload) {
+    return apiRequest('POST', {
+      action: 'adminAction',
+      teacherId: state.activeTeacherId,
+      password: state.adminPasswordSession,
+      subAction,
+      payload
+    });
+  }
+
+  el.adminTeacherSelect.addEventListener('change', () => {
+    state.activeTeacherId = el.adminTeacherSelect.value;
+    el.adminPinError.classList.remove('visible');
+  });
+
+  async function tryUnlockAdmin() {
+    state.activeTeacherId = el.adminTeacherSelect.value || state.activeTeacherId;
+    const entered = el.adminPinInput.value.trim();
+
+    if (state.cloudEnabled) {
+      const res = await apiRequest('POST', {
+        action: 'adminLogin',
+        teacherId: state.activeTeacherId,
+        password: entered
+      });
+      if (res.ok) {
+        state.adminUnlocked = true;
+        state.adminPasswordSession = entered;
+        if (Array.isArray(res.attempts)) state.cloudAttempts = res.attempts;
+        if (Array.isArray(res.roster)) state.roster = res.roster;
+        if (res.adminConfig) state.adminConfig = Object.assign(state.adminConfig, res.adminConfig);
+        el.adminPinInput.value = '';
+        el.adminPinError.classList.remove('visible');
+        renderAdminView();
+      } else {
+        el.adminPinError.classList.add('visible');
+      }
+      return;
+    }
+
+    const teacher = getActiveTeacher();
+    if (teacher && entered === teacher.pin) {
+      state.adminUnlocked = true;
+      state.adminPasswordSession = entered;
+      el.adminPinInput.value = '';
+      el.adminPinError.classList.remove('visible');
+      renderAdminView();
+    } else {
+      el.adminPinError.classList.add('visible');
+    }
+  }
+
+  el.unlockAdminBtn.addEventListener('click', tryUnlockAdmin);
+  el.adminPinInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') tryUnlockAdmin();
+  });
+
+  el.lockAdminBtn.addEventListener('click', () => {
+    state.adminUnlocked = false;
+    state.adminPasswordSession = '';
+    renderAdminView();
+  });
+
+  el.addStudentBtn.addEventListener('click', async () => {
+    const newName = el.newStudentNameInput.value.trim();
+    if (!newName) return;
+    if (!state.roster.includes(newName)) {
+      state.roster.push(newName);
+      saveRoster();
+      renderStudentDropdown('');
+      if (state.cloudEnabled) {
+        await sendAdminCloudAction('saveRoster', { roster: state.roster });
+      }
+    }
+    el.newStudentNameInput.value = '';
+    renderAdminView();
+  });
+
+  el.resetRosterBtn.addEventListener('click', async () => {
+    state.roster = DATA.defaultStudents.slice();
+    saveRoster();
+    renderStudentDropdown('');
+    if (state.cloudEnabled) {
+      await sendAdminCloudAction('saveRoster', { roster: state.roster });
+    }
+    renderAdminView();
+  });
+
+  el.adminTimerSelect.addEventListener('change', async () => {
+    state.adminConfig.secondsPerQuestion = Number(el.adminTimerSelect.value) || 30;
+    saveAdminConfig();
+    if (state.cloudEnabled) {
+      await sendAdminCloudAction('saveConfig', { adminConfig: state.adminConfig });
+    }
+  });
+
+  el.adminAllowHintsBtn.addEventListener('click', async () => {
+    state.adminConfig.allowHints = !state.adminConfig.allowHints;
+    saveAdminConfig();
+    if (state.cloudEnabled) {
+      await sendAdminCloudAction('saveConfig', { adminConfig: state.adminConfig });
+    }
+    renderAdminView();
+  });
+
+  el.adminShuffleBtn.addEventListener('click', async () => {
+    state.adminConfig.shuffleQuestions = !state.adminConfig.shuffleQuestions;
+    saveAdminConfig();
+    if (state.cloudEnabled) {
+      await sendAdminCloudAction('saveConfig', { adminConfig: state.adminConfig });
+    }
+    renderAdminView();
+  });
+
+  el.saveAdminPinBtn.addEventListener('click', async () => {
+    const newPin = el.newAdminPinInput.value.trim();
+    if (newPin.length < 4) return;
+    if (state.cloudEnabled) {
+      const res = await sendAdminCloudAction('changePassword', { newPassword: newPin });
+      if (res.ok) state.adminPasswordSession = newPin;
+    } else {
+      const teacher = getActiveTeacher();
+      if (teacher) {
+        teacher.pin = newPin;
+        saveTeachers();
+      }
+    }
+    el.newAdminPinInput.value = '';
+    el.pinSavedMsg.style.display = 'block';
+    setTimeout(() => { el.pinSavedMsg.style.display = 'none'; }, 2500);
+  });
+
+  el.adminClearScoresBtn.addEventListener('click', async () => {
+    if (state.cloudEnabled) {
+      const res = await sendAdminCloudAction('clearScores', {});
+      if (res.ok) state.cloudAttempts = [];
+    } else {
+      try {
+        localStorage.removeItem(STORAGE_KEYS.LEADERBOARD);
+        localStorage.removeItem(STORAGE_KEYS.RECORD);
+      } catch (_) {}
+    }
+    state.cloudStudentAttempts = [];
+    state.cloudLeaderboard = [];
+    updateStatsHeader();
+    renderAdminView();
+  });
+
+  el.exportCsvBtn.addEventListener('click', exportResultsCsv);
+
+  // Accessibility Modal
+  el.openA11yBtn.addEventListener('click', () => el.a11yModal.classList.add('open'));
+  el.closeA11yBtn.addEventListener('click', () => el.a11yModal.classList.remove('open'));
+  el.a11yModal.addEventListener('click', (e) => {
+    if (e.target === el.a11yModal) el.a11yModal.classList.remove('open');
+  });
+
+  el.toggleContrastBtn.addEventListener('click', () => {
+    state.prefs.highContrast = !state.prefs.highContrast;
+    applyPrefs();
+    savePrefs();
+  });
+
+  el.toggleLargeTextBtn.addEventListener('click', () => {
+    state.prefs.largeText = !state.prefs.largeText;
+    applyPrefs();
+    savePrefs();
+  });
+
+  el.toggleSoundBtn.addEventListener('click', () => {
+    state.prefs.sound = !state.prefs.sound;
+    applyPrefs();
+    savePrefs();
+  });
+
+  // Keyboard shortcuts during Quiz
+  document.addEventListener('keydown', (e) => {
+    if (state.view !== 'quiz' || el.a11yModal.classList.contains('open')) return;
+    const key = e.key.toLowerCase();
+    if (!state.answeredCurrent) {
+      if (key === '1' || key === 'a') handleAnswer(0, false);
+      else if (key === '2' || key === 'b') handleAnswer(1, false);
+      else if (key === '3' || key === 'c') handleAnswer(2, false);
+      else if (key === '4' || key === 'd') handleAnswer(3, false);
+      else if (key === 'h') revealHint();
+    } else if (key === 'enter' || key === ' ') {
+      e.preventDefault();
+      nextQuestion();
+    }
+  });
+
+  // Initialize
+  loadStateFromStorage();
+  renderStudentDropdown('');
+  renderGlossary();
+  renderTopicPills();
+  updateStatsHeader();
+  syncPublicStateFromCloud('');
+})();

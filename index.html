@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CraftQuiz Edu — Minecraft Education Block Coding Quiz</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Sticky Header (Aksalens.pro layout pattern) -->
+  <header class="top-nav">
+    <div class="nav-inner">
+      <a href="#home" class="brand" id="brandHomeBtn">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2L3 7l9 5 9-5-9-5z" />
+            <path d="M3 17l9 5 9-5" />
+            <path d="M3 12l9 5 9-5" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-title">CRAFTQUIZ EDU</span>
+          <span class="brand-sub">Minecraft Education • Block Coding</span>
+        </div>
+      </a>
+
+      <nav class="nav-pills" aria-label="Main navigation">
+        <button class="nav-pill pill-active" data-view="home">Home</button>
+        <button class="nav-pill" data-view="quiz">Quiz (30 Qs)</button>
+        <button class="nav-pill" data-view="glossary">Blocks Guide</button>
+        <button class="nav-pill" data-view="leaderboard">Leaderboard</button>
+        <button class="nav-pill" data-view="results">Results</button>
+        <button class="nav-pill" data-view="admin">Admin</button>
+      </nav>
+
+      <div class="nav-actions">
+        <button class="icon-btn" id="openA11yBtn" title="Accessibility &amp; Sound" aria-label="Open accessibility and sound settings">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="5" r="2" />
+            <path d="M5 9h14" />
+            <path d="M12 9v6" />
+            <path d="M9 21l3-6 3 6" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-container">
+    <!-- VIEW 1: HOME / STUDENT SELECTOR -->
+    <section id="view-home" class="view-section active" aria-labelledby="homeHeading">
+      <div class="card hero-card">
+        <div>
+          <span class="eyebrow-badge">
+            <span>30 Block-Coding Questions</span>
+            <span>•</span>
+            <span>Elementary Level</span>
+          </span>
+          <h1 id="homeHeading" class="hero-title">Minecraft Education Block Coding Quiz</h1>
+          <p class="hero-desc">
+            Practice MakeCode puzzle blocks, The Agent, coordinates, loops, and coding basics! Pick your name from the class dropdown below and test your skills with helpful hints.
+          </p>
+
+          <div class="player-setup-box">
+            <label for="studentSearchInput" style="font-size: 0.83rem; font-weight: 700; color: var(--ink-secondary);">
+              Find &amp; Select Your Name (Student Dropdown)
+            </label>
+            <div class="input-row">
+              <div class="combobox-wrap" id="studentCombobox">
+                <div class="combobox-input-box">
+                  <input
+                    id="studentSearchInput"
+                    class="text-input"
+                    type="text"
+                    autocomplete="off"
+                    placeholder="Search or click to pick your name..."
+                    role="combobox"
+                    aria-expanded="false"
+                    aria-controls="studentDropdownMenu"
+                    aria-autocomplete="list"
+                  />
+                  <button
+                    type="button"
+                    class="combobox-chevron"
+                    id="toggleDropdownBtn"
+                    aria-label="Toggle student list"
+                  >
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                  </button>
+                </div>
+                <div class="combobox-menu" id="studentDropdownMenu" role="listbox" aria-label="Class student list"></div>
+              </div>
+
+              <button id="startQuizBtn" class="btn-primary" type="button">
+                Start Quiz
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+              </button>
+            </div>
+
+            <div class="selected-student-pill" id="selectedStudentPill" style="display: none;">
+              <span>✓ Ready:</span>
+              <span id="selectedStudentNameLabel"></span>
+            </div>
+            <div class="setup-error-msg" id="setupErrorMsg" role="alert">
+              Please search and choose your name from the dropdown first!
+            </div>
+          </div>
+        </div>
+
+        <div class="showcase-panel" aria-hidden="true">
+          <div class="showcase-grid-overlay"></div>
+          <div style="position: relative; display: flex; justify-content: space-between; align-items: center; font-size: 0.76rem; color: #FDE68A; font-weight: 700;">
+            <span>MAKECODE PUZZLE BLOCKS</span>
+            <span>[PRESS C]</span>
+          </div>
+          <div style="position: relative; margin: 0.9rem 0; display: flex; flex-direction: column; gap: 0.34rem;">
+            <div class="mc-block mc-chat">on chat command <span class="mc-slot">"bridge"</span></div>
+            <div class="mc-block mc-loop" style="margin-left: 16px;">repeat <span class="mc-slot">5</span> times do</div>
+            <div class="mc-block mc-agent" style="margin-left: 32px;">agent place <span class="mc-slot">down</span></div>
+            <div class="mc-block mc-agent" style="margin-left: 32px;">agent move <span class="mc-slot">forward</span> by <span class="mc-slot">1</span></div>
+          </div>
+          <div style="position: relative; display: flex; gap: 0.5rem; flex-wrap: wrap; font-size: 0.74rem; color: #E2E8F0;">
+            <span style="background: rgba(255,255,255,0.12); padding: 0.25rem 0.6rem; border-radius: 999px;">Visual Blocks</span>
+            <span style="background: rgba(255,255,255,0.12); padding: 0.25rem 0.6rem; border-radius: 999px;">Helpful Hints</span>
+            <span style="background: rgba(5,150,105,0.35); padding: 0.25rem 0.6rem; border-radius: 999px; color: #A7F3D0;">Streak XP</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="feature-grid">
+        <div class="card feature-card">
+          <div class="feature-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="8" y="13" width="8" height="8" rx="2"/></svg>
+          </div>
+          <h3>Kid-Friendly Block Code</h3>
+          <p>Every coding question uses colorful MakeCode puzzle blocks—easy to read and understand for elementary students.</p>
+        </div>
+        <div class="card feature-card">
+          <div class="feature-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg>
+          </div>
+          <h3>Helpful Hints Built In</h3>
+          <p>Stuck on a tricky block? Click <strong>Show Hint</strong> for a friendly clue before picking your answer.</p>
+        </div>
+        <div class="card feature-card">
+          <div class="feature-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+          </div>
+          <h3>Quizizz-Style Timer &amp; Retakes</h3>
+          <p>Earn speed and streak XP on all 30 questions! Want to improve? Retake the quiz anytime starting fresh from Question 1.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: QUIZ STAGE (No Study Mode, Always Full Quiz Mode) -->
+    <section id="view-quiz" class="view-section" aria-label="Quiz Arena">
+      <div class="card control-card">
+        <div class="control-row-top">
+          <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+            <span class="cat-badge" id="activeStudentBadge" style="background-color: var(--accent-amber-soft); color: var(--accent-amber); border-color: rgba(180,83,9,0.25);">
+              Student: Not selected
+            </span>
+            <span class="cat-badge" id="activeTimerConfigBadge">Quiz Mode • 30s/question</span>
+          </div>
+
+          <div class="stats-group">
+            <span class="stat-pill stat-score" id="liveScorePill">Score: 0 XP</span>
+            <span class="stat-pill stat-streak" id="liveStreakPill">Streak: 0x</span>
+            <span class="stat-pill stat-record" id="liveRecordPill">Best: 0 XP</span>
+          </div>
+        </div>
+
+        <div class="control-row-bottom">
+          <div class="topic-pills" id="topicPillsContainer" role="group" aria-label="Quiz topic filter"></div>
+          <div style="display: flex; gap: 0.4rem; align-items: center;">
+            <button class="shuffle-toggle" id="restartQuizBtn" type="button" title="Restart quiz from Question 1">
+              ↻ Restart from Q1
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card quiz-stage">
+        <div class="stage-header">
+          <span class="stage-counter" id="questionCounter">Question 1 of 30</span>
+          <div class="stage-badges">
+            <span class="timer-pill" id="timerPill">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              <span id="timerValue">30s</span>
+            </span>
+            <span class="diff-badge diff-dasar" id="difficultyBadge">Easy</span>
+            <span class="cat-badge" id="categoryBadge">Coding Basics</span>
+          </div>
+        </div>
+
+        <div class="progress-track" aria-hidden="true">
+          <div class="progress-fill" id="progressFill" style="width: 3.33%;"></div>
+        </div>
+
+        <div class="question-box">
+          <span class="question-type-tag" id="questionTypeTag">Coding Concept</span>
+          <p class="question-text" id="questionText">Loading question...</p>
+          <div id="questionVisualArea"></div>
+
+          <div class="hint-row" id="hintRow">
+            <button class="hint-btn" id="revealHintBtn" type="button">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg>
+              <span id="hintBtnLabel">Show Hint (H)</span>
+            </button>
+            <span class="keyboard-tip">Shortcuts: keys 1–4 pick • H hint • Enter next</span>
+          </div>
+
+          <div class="hint-box" id="hintBox" role="note" aria-live="polite">
+            <strong style="color: var(--accent-amber); flex-shrink: 0;">Hint:</strong>
+            <span id="hintText"></span>
+          </div>
+        </div>
+
+        <div class="options-grid" id="optionsGrid" role="group" aria-label="Answer choices"></div>
+
+        <div class="feedback-panel" id="feedbackPanel" aria-live="polite">
+          <div class="explanation-box" id="explanationBox">
+            <div class="feedback-header">
+              <span class="feedback-status" id="feedbackStatus">Correct!</span>
+              <span class="xp-toast" id="xpToast">+100 XP</span>
+            </div>
+            <p class="explanation-text" id="explanationText"></p>
+          </div>
+          <button class="btn-primary next-cta" id="nextQuestionBtn" type="button">
+            Next Question →
+          </button>
+        </div>
+
+        <div class="question-dots" id="questionDots" aria-label="Question progress indicators"></div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: BLOCKS GUIDE -->
+    <section id="view-glossary" class="view-section" aria-labelledby="glossaryHeading">
+      <div class="section-head">
+        <h2 id="glossaryHeading">MakeCode Blocks Guide</h2>
+        <p>Quick and simple block-coding reference for elementary Minecraft Education students.</p>
+      </div>
+      <div class="glossary-grid" id="glossaryGrid"></div>
+    </section>
+
+    <!-- VIEW 4: RESULTS & LEADERBOARD -->
+    <section id="view-results" class="view-section" aria-labelledby="resultsHeading">
+      <div class="card results-hero">
+        <span class="rank-badge" id="rankBadge">Block Builder</span>
+        <h2 id="resultsHeading" style="margin: 0 0 0.3rem; font-size: 1.65rem; font-weight: 800;">Quiz Results</h2>
+        <p id="resultsSubtitle" style="margin: 0; color: var(--ink-secondary); font-size: 0.94rem;">Finish the 30-question quiz to see your score here.</p>
+
+        <div class="results-stats-grid">
+          <div class="result-stat-box">
+            <div class="result-stat-val" id="resScore">0 XP</div>
+            <div class="result-stat-label">Total Score</div>
+          </div>
+          <div class="result-stat-box">
+            <div class="result-stat-val" id="resAccuracy">0%</div>
+            <div class="result-stat-label">Correct (<span id="resCorrectCount">0/0</span>)</div>
+          </div>
+          <div class="result-stat-box">
+            <div class="result-stat-val" id="resBestStreak">0x</div>
+            <div class="result-stat-label">Best Streak</div>
+          </div>
+          <div class="result-stat-box">
+            <div class="result-stat-val" id="resHintsUsed">0</div>
+            <div class="result-stat-label">Hints Used</div>
+          </div>
+        </div>
+
+        <div class="results-actions">
+          <button class="btn-primary" id="playAgainBtn" type="button">Retake Quiz (From Question 1)</button>
+          <button class="btn-secondary" id="goLeaderboardBtn" type="button">View Leaderboard</button>
+          <button class="btn-secondary" id="changeStudentBtn" type="button">Switch Student</button>
+          <button class="btn-secondary" id="goGlossaryBtn" type="button">Open Blocks Guide</button>
+        </div>
+      </div>
+
+      <div class="two-col-summary">
+        <div class="card summary-panel">
+          <h3>Score by Topic</h3>
+          <div id="categoryBreakdown"></div>
+        </div>
+        <div class="card summary-panel">
+          <h3 id="myHistoryTitle" style="margin-bottom: 0.35rem;">Your Attempt History</h3>
+          <p style="margin: 0 0 0.75rem; font-size: 0.78rem; color: var(--ink-muted);">Only your own scores are shown here. Class-wide scores are private in Teacher Admin Mode.</p>
+          <ul class="leaderboard-list" id="myHistoryList"></ul>
+        </div>
+      </div>
+
+      <div class="section-head">
+        <h3 style="margin: 0 0 0.25rem; font-size: 1.1rem;">Answer Review</h3>
+        <p>Check your answers and read the explanations for all questions.</p>
+      </div>
+      <div class="review-list" id="reviewList"></div>
+    </section>
+
+    <!-- VIEW 4B: TRANSPARENT LEADERBOARD -->
+    <section id="view-leaderboard" class="view-section" aria-labelledby="leaderboardHeading">
+      <div class="section-head">
+        <h2 id="leaderboardHeading">Class Leaderboard</h2>
+        <p>Transparent scores visible to everyone. Top 5 builders are highlighted—keep practicing to climb up!</p>
+      </div>
+      <div class="card lb-card">
+        <ul class="lb-full-list" id="transparentLeaderboardList"></ul>
+      </div>
+    </section>
+
+    <!-- VIEW 5: ADMIN MODE -->
+    <section id="view-admin" class="view-section" aria-labelledby="adminHeading">
+      <!-- Lock Screen -->
+      <div class="card admin-lock-card" id="adminLockCard">
+        <div class="feature-icon" style="margin: 0 auto 0.85rem;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        </div>
+        <h2 id="adminHeading" style="margin: 0 0 0.35rem; font-size: 1.3rem; font-weight: 800;">Teacher Admin Mode</h2>
+        <p style="margin: 0 0 1rem; font-size: 0.88rem; color: var(--ink-secondary);">
+          Choose your teacher account and enter the teacher password to manage the class roster, quiz rules, and scores.
+        </p>
+        <div style="display: flex; flex-direction: column; gap: 0.65rem; max-width: 280px; margin: 0 auto;">
+          <select id="adminTeacherSelect" class="text-input" aria-label="Select teacher account"></select>
+          <div class="input-row">
+            <input id="adminPinInput" class="text-input" type="password" maxlength="32" placeholder="Enter password" />
+            <button id="unlockAdminBtn" class="btn-primary" type="button">Unlock</button>
+          </div>
+        </div>
+        <p id="adminPinError" class="setup-error-msg" style="margin-top: 0.65rem;">Incorrect password for selected teacher.</p>
+      </div>
+
+      <!-- Unlocked Admin Dashboard -->
+      <div id="adminDashboard" style="display: none;">
+        <div class="admin-header-bar">
+          <div>
+            <div style="display: flex; align-items: center; gap: 0.55rem; flex-wrap: wrap;">
+              <h2 style="margin: 0; font-size: 1.35rem; font-weight: 800;">Teacher Admin Dashboard</h2>
+              <span class="cat-badge" id="adminSignedInBadge" style="background-color: var(--status-emerald-bg); color: var(--status-emerald); border-color: var(--status-emerald-border);">Signed in: Mr. Aan</span>
+              <span class="cat-badge" id="adminSyncStatusBadge">Storage: Local Browser</span>
+            </div>
+            <p style="margin: 0.2rem 0 0; font-size: 0.86rem; color: var(--ink-secondary);">Manage student names, teacher accounts, quiz rules, and class score reports.</p>
+          </div>
+          <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+            <button class="btn-secondary" id="exportCsvBtn" type="button">Export Scores (CSV)</button>
+            <button class="btn-secondary" id="lockAdminBtn" type="button">Lock Admin</button>
+          </div>
+        </div>
+
+        <div class="admin-grid">
+          <!-- Roster Manager -->
+          <div class="card admin-panel-card">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.65rem;">
+              <h3 style="margin: 0;">Student Roster (<span id="rosterCountLabel">15</span>)</h3>
+              <button class="topic-pill" id="resetRosterBtn" type="button">Reset Default 15</button>
+            </div>
+            <div class="input-row">
+              <input id="newStudentNameInput" class="text-input" type="text" maxlength="50" placeholder="Add new student full name..." />
+              <button id="addStudentBtn" class="btn-primary" type="button">Add</button>
+            </div>
+            <ul class="roster-admin-list" id="adminRosterList"></ul>
+          </div>
+
+          <!-- Quiz Settings -->
+          <div class="card admin-panel-card">
+            <h3>Quiz Rules &amp; Security</h3>
+            <div class="toggle-row">
+              <div>
+                <div class="toggle-title">Seconds Per Question</div>
+                <div class="toggle-desc">Adjust how much time students have per question.</div>
+              </div>
+              <select id="adminTimerSelect" class="text-input" style="min-width: 90px; flex: 0;">
+                <option value="20">20s</option>
+                <option value="30" selected>30s</option>
+                <option value="45">45s</option>
+                <option value="60">60s</option>
+              </select>
+            </div>
+
+            <div class="toggle-row">
+              <div>
+                <div class="toggle-title">Allow Student Hints</div>
+                <div class="toggle-desc">Show or hide the "Show Hint" button during the quiz.</div>
+              </div>
+              <button class="switch-btn" id="adminAllowHintsBtn" role="switch" aria-checked="true" aria-label="Allow Student Hints"></button>
+            </div>
+
+            <div class="toggle-row">
+              <div>
+                <div class="toggle-title">Shuffle Question Order</div>
+                <div class="toggle-desc">Randomize question order each time a quiz starts from Q1.</div>
+              </div>
+              <button class="switch-btn" id="adminShuffleBtn" role="switch" aria-checked="false" aria-label="Shuffle Question Order"></button>
+            </div>
+
+            <div class="toggle-row">
+              <div style="width: 100%;">
+                <div class="toggle-title" style="margin-bottom: 0.35rem;">Change Password (<span id="pinOwnerLabel">Mr. Aan</span>)</div>
+                <div class="input-row">
+                  <input id="newAdminPinInput" class="text-input" type="password" maxlength="32" placeholder="New password (4+ chars)" />
+                  <button id="saveAdminPinBtn" class="btn-secondary" type="button">Save Password</button>
+                </div>
+                <span id="pinSavedMsg" style="font-size: 0.78rem; color: var(--status-emerald); font-weight: 700; display: none; margin-top: 0.35rem;">Password updated!</span>
+              </div>
+            </div>
+
+            <div class="toggle-row" style="border-bottom: none; padding-bottom: 0;">
+              <div style="width: 100%;">
+                <div class="toggle-title" style="margin-bottom: 0.45rem;">Active Teacher Accounts</div>
+                <div id="teacherAccountsPills" style="display: flex; flex-wrap: wrap; gap: 0.4rem;"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- All Recorded Scores Table -->
+        <div class="card admin-panel-card">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.85rem; flex-wrap: wrap;">
+            <h3 style="margin: 0;">Student Attempt Records</h3>
+            <button class="danger-pill" id="adminClearScoresBtn" type="button">Clear All Scores</button>
+          </div>
+          <div class="admin-table-wrap">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Student Name</th>
+                  <th>Score</th>
+                  <th>Correct</th>
+                  <th>Accuracy</th>
+                  <th>Hints</th>
+                  <th>Best Streak</th>
+                  <th>Date</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="adminScoresTbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="mobile-nav" aria-label="Mobile navigation">
+    <button class="mobile-nav-btn pill-active" data-view="home">Home</button>
+    <button class="mobile-nav-btn" data-view="quiz">Quiz</button>
+    <button class="mobile-nav-btn" data-view="glossary">Blocks</button>
+    <button class="mobile-nav-btn" data-view="leaderboard">Board</button>
+    <button class="mobile-nav-btn" data-view="results">Results</button>
+    <button class="mobile-nav-btn" data-view="admin">Admin</button>
+  </nav>
+
+  <footer class="site-footer">
+    CraftQuiz Edu • Minecraft Education Block Coding • Elementary Edition
+  </footer>
+
+  <!-- Accessibility & Sound Modal -->
+  <div class="modal-backdrop" id="a11yModal" role="dialog" aria-modal="true" aria-labelledby="a11yModalTitle">
+    <div class="card modal-card">
+      <div class="modal-head">
+        <h3 id="a11yModalTitle">Accessibility &amp; Preferences</h3>
+        <button class="icon-btn" id="closeA11yBtn" aria-label="Close modal">✕</button>
+      </div>
+
+      <div class="toggle-row">
+        <div>
+          <div class="toggle-title">High Contrast Mode (Dark Obsidian)</div>
+          <div class="toggle-desc">Dark background with high-visibility WCAG AAA gold accents.</div>
+        </div>
+        <button class="switch-btn" id="toggleContrastBtn" role="switch" aria-checked="false" aria-label="High Contrast Mode (Dark Obsidian)"></button>
+      </div>
+
+      <div class="toggle-row">
+        <div>
+          <div class="toggle-title">Large Text Size</div>
+          <div class="toggle-desc">Enlarges typography for classroom projectors and easy reading.</div>
+        </div>
+        <button class="switch-btn" id="toggleLargeTextBtn" role="switch" aria-checked="false" aria-label="Large Text Size"></button>
+      </div>
+
+      <div class="toggle-row">
+        <div>
+          <div class="toggle-title">Quiz Sound Effects</div>
+          <div class="toggle-desc">Soft audio cues for correct answers, mistakes, and streaks.</div>
+        </div>
+        <button class="switch-btn" id="toggleSoundBtn" role="switch" aria-checked="true" aria-label="Quiz Sound Effects"></button>
+      </div>
+    </div>
+  </div>
+
+  <script src="questions.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
