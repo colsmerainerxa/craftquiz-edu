@@ -602,6 +602,77 @@ html.high-contrast .top-nav {
   display: block;
 }
 
+.checkpoint-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  padding: 0.72rem 0.9rem;
+  border-radius: var(--radius-lg);
+  background-color: var(--accent-amber-soft);
+  border: 1px solid var(--accent-amber-border);
+}
+
+.checkpoint-card.is-cleared {
+  background-color: var(--status-emerald-bg);
+  border-color: var(--status-emerald-border);
+}
+
+.checkpoint-card-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+  min-width: 0;
+}
+
+.checkpoint-card-title {
+  font-size: 0.81rem;
+  font-weight: 800;
+  color: var(--accent-amber);
+}
+
+.checkpoint-card.is-cleared .checkpoint-card-title {
+  color: var(--status-emerald);
+}
+
+.checkpoint-card-desc {
+  font-size: 0.77rem;
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+
+.checkpoint-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.btn-sm {
+  padding: 0.46rem 0.88rem;
+  font-size: 0.8rem;
+  border-radius: var(--radius-lg);
+}
+
+.checkpoint-banner {
+  margin: 0.9rem auto 0;
+  max-width: 620px;
+  padding: 0.65rem 1rem;
+  border-radius: var(--radius-lg);
+  background-color: var(--accent-amber-soft);
+  border: 1px solid var(--accent-amber-border);
+  color: var(--accent-amber);
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+.checkpoint-banner.is-cleared {
+  background-color: var(--status-emerald-bg);
+  border-color: var(--status-emerald-border);
+  color: var(--status-emerald);
+}
+
 /* Admin Panel Styles */
 .admin-lock-card {
   max-width: 460px;

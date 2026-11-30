@@ -36,7 +36,8 @@ const KEYS = {
   ATTEMPTS: 'craftquiz:v1:attempts',
   ROSTER: 'craftquiz:v1:roster',
   TEACHERS: 'craftquiz:v1:teachers',
-  CONFIG: 'craftquiz:v1:config'
+  CONFIG: 'craftquiz:v1:config',
+  CHECKPOINTS: 'craftquiz:v1:checkpoints'
 };
 
 function getRedisCreds() {
@@ -96,17 +97,21 @@ export async function GET(request) {
     const url = new URL(request.url);
     const studentName = (url.searchParams.get('student') || '').trim();
 
-    const [roster, teachers, adminConfig, attempts] = await Promise.all([
+    const [roster, teachers, adminConfig, attempts, checkpoints] = await Promise.all([
       getJson(creds, KEYS.ROSTER, DEFAULT_STUDENTS),
       getJson(creds, KEYS.TEACHERS, DEFAULT_TEACHERS),
       getJson(creds, KEYS.CONFIG, DEFAULT_CONFIG),
-      getJson(creds, KEYS.ATTEMPTS, [])
+      getJson(creds, KEYS.ATTEMPTS, []),
+      getJson(creds, KEYS.CHECKPOINTS, {})
     ]);
 
     const teachersPublic = teachers.map(({ id, name }) => ({ id, name }));
     const studentAttempts = studentName
       ? attempts.filter((a) => a.name === studentName).slice(0, 20)
       : [];
+    const studentCheckpoint = studentName && checkpoints && checkpoints[studentName]
+      ? checkpoints[studentName]
+      : null;
     const leaderboard = attempts.map((a) => ({
       name: a.name,
       score: a.score,
@@ -122,6 +127,7 @@ export async function GET(request) {
       teachers: teachersPublic,
       adminConfig,
       studentAttempts,
+      studentCheckpoint,
       leaderboard
     });
   } catch (err) {
@@ -152,15 +158,28 @@ export async function POST(request) {
       return Response.json({ ok: true, cloudEnabled: true });
     }
 
+    if (action === 'saveCheckpoint') {
+      const studentName = String(body.studentName || '').trim();
+      const checkpoint = body.checkpoint;
+      if (!studentName || !checkpoint || typeof checkpoint !== 'object') {
+        return Response.json({ ok: false, error: 'Invalid checkpoint payload' }, { status: 400 });
+      }
+      const checkpoints = await getJson(creds, KEYS.CHECKPOINTS, {});
+      checkpoints[studentName] = checkpoint;
+      await setJson(creds, KEYS.CHECKPOINTS, checkpoints);
+      return Response.json({ ok: true, cloudEnabled: true });
+    }
+
     if (action === 'adminLogin') {
       const check = await verifyTeacher(creds, body.teacherId, body.password);
       if (!check.ok) {
         return Response.json({ ok: false, error: 'Invalid credentials' }, { status: 401 });
       }
-      const [attempts, roster, adminConfig] = await Promise.all([
+      const [attempts, roster, adminConfig, checkpoints] = await Promise.all([
         getJson(creds, KEYS.ATTEMPTS, []),
         getJson(creds, KEYS.ROSTER, DEFAULT_STUDENTS),
-        getJson(creds, KEYS.CONFIG, DEFAULT_CONFIG)
+        getJson(creds, KEYS.CONFIG, DEFAULT_CONFIG),
+        getJson(creds, KEYS.CHECKPOINTS, {})
       ]);
       return Response.json({
         ok: true,
@@ -168,7 +187,8 @@ export async function POST(request) {
         teacher: { id: check.teacher.id, name: check.teacher.name },
         attempts,
         roster,
-        adminConfig
+        adminConfig,
+        checkpoints
       });
     }
 
@@ -208,8 +228,11 @@ export async function POST(request) {
       }
 
       if (subAction === 'clearScores') {
-        await setJson(creds, KEYS.ATTEMPTS, []);
-        return Response.json({ ok: true, attempts: [] });
+        await Promise.all([
+          setJson(creds, KEYS.ATTEMPTS, []),
+          setJson(creds, KEYS.CHECKPOINTS, {})
+        ]);
+        return Response.json({ ok: true, attempts: [], checkpoints: {} });
       }
 
       return Response.json({ ok: false, error: 'Unknown admin subAction' }, { status: 400 });

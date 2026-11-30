@@ -8,7 +8,8 @@
     PREFS: 'craftquiz_prefs_v2',
     ROSTER: 'craftquiz_roster_v2',
     TEACHERS: 'craftquiz_teachers_v2',
-    ADMIN_CFG: 'craftquiz_admin_cfg_v2'
+    ADMIN_CFG: 'craftquiz_admin_cfg_v2',
+    CHECKPOINTS: 'craftquiz_checkpoints_v2'
   };
 
   const LETTERS = ['A', 'B', 'C', 'D'];
@@ -16,6 +17,7 @@
   const state = {
     view: 'home',
     category: 'All',
+    quizMode: 'full',
     selectedStudent: '',
     roster: [],
     teachers: [],
@@ -41,6 +43,7 @@
     cloudAttempts: [],
     cloudStudentAttempts: [],
     cloudLeaderboard: [],
+    checkpoints: {},
     adminConfig: {
       secondsPerQuestion: 30,
       allowHints: true,
@@ -71,6 +74,11 @@
     studentDropdownMenu: document.getElementById('studentDropdownMenu'),
     selectedStudentPill: document.getElementById('selectedStudentPill'),
     selectedStudentNameLabel: document.getElementById('selectedStudentNameLabel'),
+    studentCheckpointCard: document.getElementById('studentCheckpointCard'),
+    homeCheckpointTitle: document.getElementById('homeCheckpointTitle'),
+    homeCheckpointDesc: document.getElementById('homeCheckpointDesc'),
+    homeResumeCheckpointBtn: document.getElementById('homeResumeCheckpointBtn'),
+    homeRetryWrongBtn: document.getElementById('homeRetryWrongBtn'),
     setupErrorMsg: document.getElementById('setupErrorMsg'),
     startQuizBtn: document.getElementById('startQuizBtn'),
 
@@ -116,6 +124,9 @@
     resCorrectCount: document.getElementById('resCorrectCount'),
     resBestStreak: document.getElementById('resBestStreak'),
     resHintsUsed: document.getElementById('resHintsUsed'),
+    resultsCheckpointBanner: document.getElementById('resultsCheckpointBanner'),
+    resultsCheckpointText: document.getElementById('resultsCheckpointText'),
+    retryWrongBtn: document.getElementById('retryWrongBtn'),
     playAgainBtn: document.getElementById('playAgainBtn'),
     goLeaderboardBtn: document.getElementById('goLeaderboardBtn'),
     changeStudentBtn: document.getElementById('changeStudentBtn'),
@@ -247,7 +258,62 @@
       if (savedAdmin) state.adminConfig = Object.assign(state.adminConfig, savedAdmin);
     } catch (_) {}
 
+    try {
+      const savedCheckpoints = JSON.parse(localStorage.getItem(STORAGE_KEYS.CHECKPOINTS));
+      if (savedCheckpoints && typeof savedCheckpoints === 'object') {
+        state.checkpoints = savedCheckpoints;
+      }
+    } catch (_) {}
+
     applyPrefs();
+  }
+
+  function createEmptyCheckpoint() {
+    return {
+      missedIds: [],
+      masteredIds: [],
+      xpByQuestion: {},
+      bestStreak: 0,
+      inProgress: null,
+      updatedAt: 0
+    };
+  }
+
+  function normalizeCheckpoint(raw) {
+    const base = createEmptyCheckpoint();
+    if (!raw || typeof raw !== 'object') return base;
+    return {
+      missedIds: Array.isArray(raw.missedIds) ? raw.missedIds.slice() : [],
+      masteredIds: Array.isArray(raw.masteredIds) ? raw.masteredIds.slice() : [],
+      xpByQuestion: raw.xpByQuestion && typeof raw.xpByQuestion === 'object' ? { ...raw.xpByQuestion } : {},
+      bestStreak: Number(raw.bestStreak) || 0,
+      inProgress: raw.inProgress && typeof raw.inProgress === 'object' ? raw.inProgress : null,
+      updatedAt: Number(raw.updatedAt) || 0
+    };
+  }
+
+  function getStudentCheckpoint(name) {
+    if (!name) return createEmptyCheckpoint();
+    return normalizeCheckpoint(state.checkpoints[name]);
+  }
+
+  function saveCheckpointsMap() {
+    try { localStorage.setItem(STORAGE_KEYS.CHECKPOINTS, JSON.stringify(state.checkpoints)); } catch (_) {}
+  }
+
+  async function saveStudentCheckpoint(name, cp, syncToCloud = true) {
+    if (!name) return;
+    const normalized = normalizeCheckpoint(cp);
+    normalized.updatedAt = Date.now();
+    state.checkpoints[name] = normalized;
+    saveCheckpointsMap();
+    if (syncToCloud && state.cloudEnabled) {
+      await apiRequest('POST', {
+        action: 'saveCheckpoint',
+        studentName: name,
+        checkpoint: normalized
+      });
+    }
   }
 
   function savePrefs() {
@@ -346,11 +412,16 @@
     if (studentName && Array.isArray(res.studentAttempts)) {
       state.cloudStudentAttempts = res.studentAttempts;
     }
+    if (studentName && res.studentCheckpoint) {
+      state.checkpoints[studentName] = normalizeCheckpoint(res.studentCheckpoint);
+      saveCheckpointsMap();
+    }
     if (Array.isArray(res.leaderboard)) {
       state.cloudLeaderboard = res.leaderboard;
     }
 
     renderStudentDropdown(el.studentSearchInput.value === state.selectedStudent ? '' : el.studentSearchInput.value);
+    renderHomeCheckpointCard();
     updateStatsHeader();
     if (state.view === 'results') renderResultsView();
     if (state.view === 'leaderboard') renderLeaderboardView();
@@ -451,6 +522,54 @@
     state.currentHintRevealed = false;
   }
 
+  function renderHomeCheckpointCard() {
+    if (!state.selectedStudent) {
+      el.studentCheckpointCard.style.display = 'none';
+      return;
+    }
+    const cp = getStudentCheckpoint(state.selectedStudent);
+    const hasPaused = Boolean(
+      cp.inProgress &&
+      Array.isArray(cp.inProgress.deckIds) &&
+      cp.inProgress.resumeIndex < cp.inProgress.deckIds.length
+    );
+    const wrongCount = cp.missedIds.length;
+    const totalBank = DATA.questions.length;
+    const masteredCount = cp.masteredIds.length;
+
+    if (!hasPaused && wrongCount === 0 && masteredCount < totalBank) {
+      el.studentCheckpointCard.style.display = 'none';
+      return;
+    }
+
+    el.studentCheckpointCard.style.display = 'flex';
+    el.studentCheckpointCard.classList.toggle('is-cleared', !hasPaused && wrongCount === 0 && masteredCount >= totalBank);
+
+    el.homeResumeCheckpointBtn.style.display = hasPaused ? 'inline-flex' : 'none';
+    el.homeRetryWrongBtn.style.display = wrongCount > 0 ? 'inline-flex' : 'none';
+
+    if (hasPaused) {
+      const nextQ = cp.inProgress.resumeIndex + 1;
+      const totalDeck = cp.inProgress.deckIds.length;
+      const modeText = cp.inProgress.mode === 'wrong' ? 'Wrong-Questions Re-Quiz' : `${cp.inProgress.category || 'All'} Quiz`;
+      el.homeCheckpointTitle.textContent = `Checkpoint Saved: Question ${nextQ} of ${totalDeck}`;
+      el.homeCheckpointDesc.textContent = wrongCount > 0
+        ? `${modeText} paused • ${wrongCount} missed question(s) queued to retry`
+        : `${modeText} paused • Pick up right where you left off!`;
+      el.homeResumeCheckpointBtn.textContent = `Continue from Q${nextQ}`;
+      if (wrongCount > 0) {
+        el.homeRetryWrongBtn.textContent = `Re-Quiz Wrong (${wrongCount})`;
+      }
+    } else if (wrongCount > 0) {
+      el.homeCheckpointTitle.textContent = `Checkpoint: ${wrongCount} Wrong Question${wrongCount === 1 ? '' : 's'} Saved`;
+      el.homeCheckpointDesc.textContent = `${masteredCount}/${totalBank} mastered on first try — re-quiz only what you missed!`;
+      el.homeRetryWrongBtn.textContent = `Re-Quiz Wrong Questions (${wrongCount} Qs)`;
+    } else {
+      el.homeCheckpointTitle.textContent = `Checkpoint Cleared (${masteredCount}/${totalBank}) 🎉`;
+      el.homeCheckpointDesc.textContent = 'Every question solved on the first try! Click Start Quiz anytime to practice again.';
+    }
+  }
+
   function selectStudent(name) {
     if (state.selectedStudent && state.selectedStudent !== name) {
       clearActiveQuizSession();
@@ -461,6 +580,7 @@
     el.selectedStudentPill.style.display = 'inline-flex';
     el.setupErrorMsg.classList.remove('visible');
     closeDropdown();
+    renderHomeCheckpointCard();
     updateStatsHeader();
     if (state.cloudEnabled) {
       syncPublicStateFromCloud(name);
@@ -517,6 +637,28 @@
     };
   }
 
+  function serializeInProgressCheckpoint(resumeIdx) {
+    return {
+      mode: state.quizMode,
+      category: state.category,
+      deckIds: state.deck.map((item) => item.id),
+      resumeIndex: resumeIdx,
+      score: state.score,
+      streak: state.streak,
+      bestStreak: state.bestStreak,
+      hintsUsedCount: state.hintsUsedCount,
+      answers: state.answers.map((a) => ({
+        questionId: a.question.id,
+        chosenIndex: a.chosenIndex,
+        isCorrect: a.isCorrect,
+        triesCount: a.triesCount,
+        usedHint: a.usedHint,
+        earnedXp: a.earnedXp
+      })),
+      updatedAt: Date.now()
+    };
+  }
+
   function startQuizFromBeginning(categoryOverride) {
     if (!state.selectedStudent) {
       switchView('home');
@@ -535,6 +677,7 @@
       : DATA.questions.filter((q) => q.category === state.category);
 
     const ordered = state.adminConfig.shuffleQuestions ? shuffleArray(source) : source.slice();
+    state.quizMode = 'full';
     state.deck = ordered.map(prepareQuestionEntry);
     state.currentIndex = 0;
     state.score = 0;
@@ -547,10 +690,130 @@
     state.currentQuestionTriedIndices = new Set();
     state.currentHintRevealed = false;
 
+    const cp = state.category === 'All'
+      ? createEmptyCheckpoint()
+      : getStudentCheckpoint(state.selectedStudent);
+    cp.inProgress = serializeInProgressCheckpoint(0);
+    saveStudentCheckpoint(state.selectedStudent, cp, false);
+    renderHomeCheckpointCard();
+
     el.activeStudentBadge.textContent = `Student: ${state.selectedStudent}`;
     el.activeTimerConfigBadge.textContent = `Quiz Mode • ${state.adminConfig.secondsPerQuestion}s/question`;
     updateStatsHeader();
     renderTopicPills();
+    switchView('quiz');
+    renderCurrentQuestion();
+  }
+
+  function startWrongQuestionsQuiz() {
+    if (!state.selectedStudent) {
+      switchView('home');
+      el.setupErrorMsg.classList.add('visible');
+      el.studentSearchInput.focus();
+      openDropdown();
+      return;
+    }
+
+    const cp = getStudentCheckpoint(state.selectedStudent);
+    if (!cp.missedIds || cp.missedIds.length === 0) {
+      startQuizFromBeginning('All');
+      return;
+    }
+
+    const missedSet = new Set(cp.missedIds);
+    const source = DATA.questions.filter((q) => missedSet.has(q.id));
+    if (source.length === 0) {
+      startQuizFromBeginning('All');
+      return;
+    }
+
+    const ordered = state.adminConfig.shuffleQuestions ? shuffleArray(source) : source.slice();
+    state.quizMode = 'wrong';
+    state.category = 'Wrong Questions';
+    state.deck = ordered.map(prepareQuestionEntry);
+    state.currentIndex = 0;
+    state.score = 0;
+    state.streak = 0;
+    state.bestStreak = 0;
+    state.hintsUsedCount = 0;
+    state.answers = [];
+    state.answeredCurrent = false;
+    state.currentQuestionWrongTries = 0;
+    state.currentQuestionTriedIndices = new Set();
+    state.currentHintRevealed = false;
+
+    cp.inProgress = serializeInProgressCheckpoint(0);
+    saveStudentCheckpoint(state.selectedStudent, cp, false);
+    renderHomeCheckpointCard();
+
+    el.activeStudentBadge.textContent = `Student: ${state.selectedStudent}`;
+    el.activeTimerConfigBadge.textContent = `Checkpoint Re-Quiz (${state.deck.length} Wrong Qs) • ${state.adminConfig.secondsPerQuestion}s/question`;
+    updateStatsHeader();
+    renderTopicPills();
+    switchView('quiz');
+    renderCurrentQuestion();
+  }
+
+  function resumeQuizFromCheckpoint() {
+    if (!state.selectedStudent) return;
+    const cp = getStudentCheckpoint(state.selectedStudent);
+    const prog = cp.inProgress;
+    if (!prog || !Array.isArray(prog.deckIds) || prog.deckIds.length === 0) {
+      startQuizFromBeginning('All');
+      return;
+    }
+
+    const qMap = new Map(DATA.questions.map((q) => [q.id, q]));
+    const restoredDeck = prog.deckIds.map((id) => qMap.get(id)).filter(Boolean);
+    if (restoredDeck.length === 0) {
+      startQuizFromBeginning('All');
+      return;
+    }
+
+    state.quizMode = prog.mode === 'wrong' ? 'wrong' : 'full';
+    state.category = prog.category || 'All';
+    state.deck = restoredDeck.map(prepareQuestionEntry);
+    state.currentIndex = Math.min(Math.max(0, Number(prog.resumeIndex) || 0), state.deck.length);
+    state.score = Number(prog.score) || 0;
+    state.streak = Number(prog.streak) || 0;
+    state.bestStreak = Number(prog.bestStreak) || 0;
+    state.hintsUsedCount = Number(prog.hintsUsedCount) || 0;
+
+    state.answers = Array.isArray(prog.answers)
+      ? prog.answers
+          .map((a) => {
+            const qObj = state.deck.find((dq) => dq.id === a.questionId) || prepareQuestionEntry(qMap.get(a.questionId));
+            if (!qObj) return null;
+            return {
+              question: qObj,
+              chosenIndex: a.chosenIndex,
+              isCorrect: !!a.isCorrect,
+              solved: true,
+              triesCount: a.triesCount || 1,
+              usedHint: !!a.usedHint,
+              earnedXp: Number(a.earnedXp) || 0
+            };
+          })
+          .filter(Boolean)
+      : [];
+
+    state.answeredCurrent = false;
+    state.currentQuestionWrongTries = 0;
+    state.currentQuestionTriedIndices = new Set();
+    state.currentHintRevealed = false;
+
+    el.activeStudentBadge.textContent = `Student: ${state.selectedStudent}`;
+    el.activeTimerConfigBadge.textContent = state.quizMode === 'wrong'
+      ? `Checkpoint Re-Quiz (${state.deck.length} Wrong Qs) • ${state.adminConfig.secondsPerQuestion}s/question`
+      : `Quiz Mode • ${state.adminConfig.secondsPerQuestion}s/question`;
+    updateStatsHeader();
+    renderTopicPills();
+
+    if (state.currentIndex >= state.deck.length) {
+      finishQuiz();
+      return;
+    }
+
     switchView('quiz');
     renderCurrentQuestion();
   }
@@ -660,7 +923,9 @@
     state.currentQuestionTriedIndices = new Set();
     state.currentHintRevealed = false;
 
-    el.questionCounter.textContent = `Question ${state.currentIndex + 1} of ${state.deck.length}`;
+    el.questionCounter.textContent = state.quizMode === 'wrong'
+      ? `Wrong Q ${state.currentIndex + 1} of ${state.deck.length} (Original #${q.id})`
+      : `Question ${state.currentIndex + 1} of ${state.deck.length}`;
     el.categoryBadge.textContent = q.category;
     el.questionTypeTag.textContent = q.typeLabel;
     el.questionText.textContent = q.question;
@@ -792,6 +1057,28 @@
       earnedXp
     });
 
+    if (state.selectedStudent) {
+      const cp = getStudentCheckpoint(state.selectedStudent);
+      const missedSet = new Set(cp.missedIds);
+      const masteredSet = new Set(cp.masteredIds);
+
+      if (firstTry) {
+        missedSet.delete(q.id);
+        masteredSet.add(q.id);
+        cp.xpByQuestion[q.id] = Math.max(Number(cp.xpByQuestion[q.id]) || 0, earnedXp);
+      } else {
+        missedSet.add(q.id);
+        cp.xpByQuestion[q.id] = Number(cp.xpByQuestion[q.id]) || earnedXp;
+      }
+
+      cp.missedIds = DATA.questions.map((item) => item.id).filter((id) => missedSet.has(id));
+      cp.masteredIds = DATA.questions.map((item) => item.id).filter((id) => masteredSet.has(id));
+      cp.bestStreak = Math.max(cp.bestStreak || 0, state.bestStreak);
+      cp.inProgress = serializeInProgressCheckpoint(state.currentIndex + 1);
+      saveStudentCheckpoint(state.selectedStudent, cp, true);
+      renderHomeCheckpointCard();
+    }
+
     updateStatsHeader();
 
     optionBtns.forEach((btn, idx) => {
@@ -834,20 +1121,45 @@
     const correctCount = state.answers.filter((a) => a.isCorrect).length;
     const accuracy = total > 0 ? Math.round((correctCount / total) * 100) : 0;
 
+    let entryScore = state.score;
+    let entryCorrect = correctCount;
+    let entryTotal = total;
+    let entryAccuracy = accuracy;
+    let entryCategory = state.category;
+
+    if (state.selectedStudent) {
+      const cp = getStudentCheckpoint(state.selectedStudent);
+      cp.inProgress = null;
+      await saveStudentCheckpoint(state.selectedStudent, cp, true);
+
+      if (state.quizMode === 'wrong') {
+        const totalBank = DATA.questions.length;
+        const masteredCount = cp.masteredIds.length;
+        const cumulativeXp = Object.values(cp.xpByQuestion).reduce((sum, val) => sum + (Number(val) || 0), 0);
+        entryScore = Math.max(state.score, cumulativeXp);
+        entryCorrect = masteredCount;
+        entryTotal = totalBank;
+        entryAccuracy = totalBank > 0 ? Math.round((masteredCount / totalBank) * 100) : accuracy;
+        entryCategory = `Checkpoint Re-Quiz (${correctCount}/${total} cleared)`;
+        state.score = entryScore;
+      }
+      renderHomeCheckpointCard();
+    }
+
     const entry = {
       id: Date.now(),
       name: state.selectedStudent || 'Student',
-      score: state.score,
-      correctCount,
-      total,
-      accuracy,
+      score: entryScore,
+      correctCount: entryCorrect,
+      total: entryTotal,
+      accuracy: entryAccuracy,
       hintsUsed: state.hintsUsedCount,
       bestStreak: state.bestStreak,
-      category: state.category,
+      category: entryCategory,
       date: new Date().toLocaleDateString('en-US', { day: 'numeric', month: 'short' })
     };
 
-    updateRecordIfHigher(state.score);
+    updateRecordIfHigher(entryScore);
     saveToLeaderboard(entry);
     if (state.cloudEnabled) {
       await apiRequest('POST', { action: 'submitScore', entry });
@@ -919,6 +1231,31 @@
     el.resCorrectCount.textContent = `${correctCount}/${total}`;
     el.resBestStreak.textContent = `${state.bestStreak}x`;
     el.resHintsUsed.textContent = String(state.hintsUsedCount);
+
+    // Per-Student Checkpoint Banner & Wrong-Only Re-Quiz CTA
+    const cp = state.selectedStudent ? getStudentCheckpoint(state.selectedStudent) : null;
+    const wrongCount = cp ? cp.missedIds.length : 0;
+    const masteredCount = cp ? cp.masteredIds.length : 0;
+    const totalBank = DATA.questions.length;
+
+    if (cp && wrongCount > 0) {
+      el.resultsCheckpointBanner.style.display = 'block';
+      el.resultsCheckpointBanner.classList.remove('is-cleared');
+      el.resultsCheckpointText.textContent = `Checkpoint saved for ${state.selectedStudent}: ${masteredCount}/${totalBank} cleared • ${wrongCount} wrong question${wrongCount === 1 ? '' : 's'} left to re-quiz.`;
+      el.retryWrongBtn.style.display = 'inline-flex';
+      el.retryWrongBtn.textContent = `Re-Quiz Wrong Questions (${wrongCount} Qs)`;
+      el.playAgainBtn.className = 'btn-secondary';
+    } else if (cp && masteredCount >= totalBank) {
+      el.resultsCheckpointBanner.style.display = 'block';
+      el.resultsCheckpointBanner.classList.add('is-cleared');
+      el.resultsCheckpointText.textContent = `🎉 Checkpoint Cleared! ${state.selectedStudent} answered all ${totalBank}/${totalBank} questions on the first try!`;
+      el.retryWrongBtn.style.display = 'none';
+      el.playAgainBtn.className = 'btn-primary';
+    } else {
+      el.resultsCheckpointBanner.style.display = 'none';
+      el.retryWrongBtn.style.display = 'none';
+      el.playAgainBtn.className = 'btn-primary';
+    }
 
     // Category Breakdown
     el.categoryBreakdown.innerHTML = '';
@@ -1130,10 +1467,23 @@
 
       const left = document.createElement('span');
       const done = completedNames.has(name);
-      left.innerHTML = `<strong>${idx + 1}.</strong> ${escapeHtml(name)} ` +
-        (done
-          ? '<span style="color:var(--status-emerald); font-size:0.74rem; font-weight:700;">(Done)</span>'
-          : '<span style="color:var(--ink-muted); font-size:0.74rem;">(Pending)</span>');
+      const cp = getStudentCheckpoint(name);
+      const hasPaused = Boolean(
+        cp.inProgress &&
+        Array.isArray(cp.inProgress.deckIds) &&
+        cp.inProgress.resumeIndex < cp.inProgress.deckIds.length
+      );
+      let statusBadgeHtml = '';
+      if (hasPaused) {
+        statusBadgeHtml = `<span style="color:var(--accent-amber); font-size:0.74rem; font-weight:700;">(Checkpoint Q${cp.inProgress.resumeIndex + 1}/${cp.inProgress.deckIds.length})</span>`;
+      } else if (cp.missedIds.length > 0) {
+        statusBadgeHtml = `<span style="color:var(--accent-amber); font-size:0.74rem; font-weight:700;">(${cp.missedIds.length} wrong left)</span>`;
+      } else if (done || cp.masteredIds.length >= DATA.questions.length) {
+        statusBadgeHtml = '<span style="color:var(--status-emerald); font-size:0.74rem; font-weight:700;">(Done)</span>';
+      } else {
+        statusBadgeHtml = '<span style="color:var(--ink-muted); font-size:0.74rem;">(Pending)</span>';
+      }
+      left.innerHTML = `<strong>${idx + 1}.</strong> ${escapeHtml(name)} ${statusBadgeHtml}`;
 
       const delBtn = document.createElement('button');
       delBtn.type = 'button';
@@ -1231,7 +1581,12 @@
     btn.addEventListener('click', () => {
       const target = btn.dataset.view;
       if (target === 'quiz' && state.deck.length === 0) {
-        startQuizFromBeginning('All');
+        const cp = state.selectedStudent ? getStudentCheckpoint(state.selectedStudent) : null;
+        if (cp && cp.inProgress && Array.isArray(cp.inProgress.deckIds) && cp.inProgress.resumeIndex < cp.inProgress.deckIds.length) {
+          resumeQuizFromCheckpoint();
+        } else {
+          startQuizFromBeginning('All');
+        }
       } else {
         switchView(target);
       }
@@ -1249,6 +1604,7 @@
     if (el.studentSearchInput.value !== state.selectedStudent) {
       state.selectedStudent = '';
       el.selectedStudentPill.style.display = 'none';
+      el.studentCheckpointCard.style.display = 'none';
     }
     renderStudentDropdown(el.studentSearchInput.value);
     el.studentDropdownMenu.classList.add('open');
@@ -1294,8 +1650,11 @@
     }
   });
 
-  // Start & Retake Quiz (Always starts from Question 1!)
+  // Start, Resume Checkpoint & Wrong-Questions Re-Quiz
   el.startQuizBtn.addEventListener('click', () => startQuizFromBeginning('All'));
+  el.homeResumeCheckpointBtn.addEventListener('click', resumeQuizFromCheckpoint);
+  el.homeRetryWrongBtn.addEventListener('click', startWrongQuestionsQuiz);
+  el.retryWrongBtn.addEventListener('click', startWrongQuestionsQuiz);
   el.restartQuizBtn.addEventListener('click', () => startQuizFromBeginning('All'));
   el.playAgainBtn.addEventListener('click', () => startQuizFromBeginning('All'));
 
@@ -1304,6 +1663,7 @@
     state.selectedStudent = '';
     el.studentSearchInput.value = '';
     el.selectedStudentPill.style.display = 'none';
+    renderHomeCheckpointCard();
     updateStatsHeader();
     switchView('home');
     el.studentSearchInput.focus();
@@ -1347,6 +1707,10 @@
         if (Array.isArray(res.attempts)) state.cloudAttempts = res.attempts;
         if (Array.isArray(res.roster)) state.roster = res.roster;
         if (res.adminConfig) state.adminConfig = Object.assign(state.adminConfig, res.adminConfig);
+        if (res.checkpoints && typeof res.checkpoints === 'object') {
+          state.checkpoints = Object.assign({}, state.checkpoints, res.checkpoints);
+          saveCheckpointsMap();
+        }
         el.adminPinInput.value = '';
         el.adminPinError.classList.remove('visible');
         renderAdminView();
@@ -1456,10 +1820,13 @@
       try {
         localStorage.removeItem(STORAGE_KEYS.LEADERBOARD);
         localStorage.removeItem(STORAGE_KEYS.RECORD);
+        localStorage.removeItem(STORAGE_KEYS.CHECKPOINTS);
       } catch (_) {}
     }
+    state.checkpoints = {};
     state.cloudStudentAttempts = [];
     state.cloudLeaderboard = [];
+    renderHomeCheckpointCard();
     updateStatsHeader();
     renderAdminView();
   });

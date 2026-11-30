@@ -104,6 +104,16 @@
               <span>✓ Ready:</span>
               <span id="selectedStudentNameLabel"></span>
             </div>
+            <div class="checkpoint-card" id="studentCheckpointCard" style="display: none;">
+              <div class="checkpoint-card-info">
+                <div class="checkpoint-card-title" id="homeCheckpointTitle">Saved Checkpoint</div>
+                <div class="checkpoint-card-desc" id="homeCheckpointDesc"></div>
+              </div>
+              <div class="checkpoint-card-actions">
+                <button class="btn-primary btn-sm" id="homeResumeCheckpointBtn" type="button" style="display: none;">Continue Checkpoint</button>
+                <button class="btn-primary btn-sm" id="homeRetryWrongBtn" type="button" style="display: none;">Re-Quiz Wrong Questions</button>
+              </div>
+            </div>
             <div class="setup-error-msg" id="setupErrorMsg" role="alert">
               Please search and choose your name from the dropdown first!
             </div>
@@ -149,8 +159,8 @@
           <div class="feature-icon">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
           </div>
-          <h3>Quizizz-Style Timer &amp; Retakes</h3>
-          <p>Earn speed and streak XP on all 30 questions! Want to improve? Retake the quiz anytime starting fresh from Question 1.</p>
+          <h3>Checkpoint &amp; Wrong-Only Re-Quiz</h3>
+          <p>Your progress saves automatically per account! Re-quiz only the questions you missed without restarting from Question 1.</p>
         </div>
       </div>
     </section>
@@ -273,8 +283,13 @@
           </div>
         </div>
 
+        <div class="checkpoint-banner" id="resultsCheckpointBanner" style="display: none;">
+          <span id="resultsCheckpointText"></span>
+        </div>
+
         <div class="results-actions">
-          <button class="btn-primary" id="playAgainBtn" type="button">Retake Quiz (From Question 1)</button>
+          <button class="btn-primary" id="retryWrongBtn" type="button" style="display: none;">Re-Quiz Wrong Questions</button>
+          <button class="btn-secondary" id="playAgainBtn" type="button">Retake Full Quiz (From Question 1)</button>
           <button class="btn-secondary" id="goLeaderboardBtn" type="button">View Leaderboard</button>
           <button class="btn-secondary" id="changeStudentBtn" type="button">Switch Student</button>
           <button class="btn-secondary" id="goGlossaryBtn" type="button">Open Blocks Guide</button>
