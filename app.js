@@ -74,6 +74,10 @@
     studentDropdownMenu: document.getElementById('studentDropdownMenu'),
     selectedStudentPill: document.getElementById('selectedStudentPill'),
     selectedStudentNameLabel: document.getElementById('selectedStudentNameLabel'),
+    homeLogoutBtn: document.getElementById('homeLogoutBtn'),
+    navStudentSessionChip: document.getElementById('navStudentSessionChip'),
+    navStudentNameLabel: document.getElementById('navStudentNameLabel'),
+    navLogoutBtn: document.getElementById('navLogoutBtn'),
     studentCheckpointCard: document.getElementById('studentCheckpointCard'),
     homeCheckpointTitle: document.getElementById('homeCheckpointTitle'),
     homeCheckpointDesc: document.getElementById('homeCheckpointDesc'),
@@ -570,14 +574,46 @@
     }
   }
 
+  function renderSelectedStudentSession() {
+    const hasStudent = Boolean(state.selectedStudent);
+    el.selectedStudentPill.style.display = hasStudent ? 'inline-flex' : 'none';
+    el.navStudentSessionChip.style.display = hasStudent ? 'inline-flex' : 'none';
+    if (hasStudent) {
+      el.selectedStudentNameLabel.textContent = state.selectedStudent;
+      el.navStudentNameLabel.textContent = state.selectedStudent;
+      el.activeStudentBadge.textContent = `Student: ${state.selectedStudent}`;
+    } else {
+      el.selectedStudentNameLabel.textContent = '';
+      el.navStudentNameLabel.textContent = '';
+      el.activeStudentBadge.textContent = 'Student: Not selected';
+    }
+  }
+
+  function logoutStudent(focusDropdown = true) {
+    clearActiveQuizSession();
+    state.selectedStudent = '';
+    state.cloudStudentAttempts = [];
+    el.studentSearchInput.value = '';
+    renderSelectedStudentSession();
+    renderHomeCheckpointCard();
+    renderStudentDropdown('');
+    updateStatsHeader();
+    if (state.view === 'results') renderResultsView();
+    if (state.view === 'leaderboard') renderLeaderboardView();
+    switchView('home');
+    if (focusDropdown) {
+      el.studentSearchInput.focus();
+      openDropdown();
+    }
+  }
+
   function selectStudent(name) {
     if (state.selectedStudent && state.selectedStudent !== name) {
       clearActiveQuizSession();
     }
     state.selectedStudent = name;
     el.studentSearchInput.value = name;
-    el.selectedStudentNameLabel.textContent = name;
-    el.selectedStudentPill.style.display = 'inline-flex';
+    renderSelectedStudentSession();
     el.setupErrorMsg.classList.remove('visible');
     closeDropdown();
     renderHomeCheckpointCard();
@@ -1496,7 +1532,8 @@
         if (state.selectedStudent === name) {
           state.selectedStudent = '';
           el.studentSearchInput.value = '';
-          el.selectedStudentPill.style.display = 'none';
+          renderSelectedStudentSession();
+          renderHomeCheckpointCard();
         }
         saveRoster();
         renderStudentDropdown('');
@@ -1605,7 +1642,7 @@
   el.studentSearchInput.addEventListener('input', () => {
     if (el.studentSearchInput.value !== state.selectedStudent) {
       state.selectedStudent = '';
-      el.selectedStudentPill.style.display = 'none';
+      renderSelectedStudentSession();
       el.studentCheckpointCard.style.display = 'none';
     }
     renderStudentDropdown(el.studentSearchInput.value);
@@ -1660,17 +1697,9 @@
   el.restartQuizBtn.addEventListener('click', () => startQuizFromBeginning('All'));
   el.playAgainBtn.addEventListener('click', () => startQuizFromBeginning('All'));
 
-  el.changeStudentBtn.addEventListener('click', () => {
-    clearActiveQuizSession();
-    state.selectedStudent = '';
-    el.studentSearchInput.value = '';
-    el.selectedStudentPill.style.display = 'none';
-    renderHomeCheckpointCard();
-    updateStatsHeader();
-    switchView('home');
-    el.studentSearchInput.focus();
-    openDropdown();
-  });
+  el.homeLogoutBtn.addEventListener('click', () => logoutStudent(true));
+  el.navLogoutBtn.addEventListener('click', () => logoutStudent(true));
+  el.changeStudentBtn.addEventListener('click', () => logoutStudent(true));
 
   el.goGlossaryBtn.addEventListener('click', () => switchView('glossary'));
   el.goLeaderboardBtn.addEventListener('click', () => switchView('leaderboard'));

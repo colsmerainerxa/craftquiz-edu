@@ -37,6 +37,10 @@
       </nav>
 
       <div class="nav-actions">
+        <div class="nav-student-chip" id="navStudentSessionChip" style="display: none;">
+          <span class="nav-student-name" id="navStudentNameLabel"></span>
+          <button class="nav-logout-btn" id="navLogoutBtn" type="button" title="Logout current student">Logout</button>
+        </div>
         <button class="icon-btn" id="openA11yBtn" title="Accessibility &amp; Sound" aria-label="Open accessibility and sound settings">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="5" r="2" />
@@ -103,6 +107,7 @@
             <div class="selected-student-pill" id="selectedStudentPill" style="display: none;">
               <span>✓ Ready:</span>
               <span id="selectedStudentNameLabel"></span>
+              <button class="inline-logout-btn" id="homeLogoutBtn" type="button" title="Logout current student">Logout</button>
             </div>
             <div class="checkpoint-card" id="studentCheckpointCard" style="display: none;">
               <div class="checkpoint-card-info">
@@ -291,7 +296,7 @@
           <button class="btn-primary" id="retryWrongBtn" type="button" style="display: none;">Re-Quiz Wrong Questions</button>
           <button class="btn-secondary" id="playAgainBtn" type="button">Retake Full Quiz (From Question 1)</button>
           <button class="btn-secondary" id="goLeaderboardBtn" type="button">View Leaderboard</button>
-          <button class="btn-secondary" id="changeStudentBtn" type="button">Switch Student</button>
+          <button class="btn-secondary" id="changeStudentBtn" type="button">Logout / Switch Student</button>
           <button class="btn-secondary" id="goGlossaryBtn" type="button">Open Blocks Guide</button>
         </div>
       </div>

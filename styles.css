@@ -240,6 +240,49 @@ html.high-contrast .top-nav {
   gap: 0.5rem;
 }
 
+.nav-student-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.25rem 0.35rem 0.25rem 0.72rem;
+  border-radius: var(--radius-full);
+  background-color: var(--surface-card);
+  border: 1px solid var(--border-warm);
+  box-shadow: var(--shadow-sm);
+}
+
+.nav-student-name {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nav-logout-btn,
+.inline-logout-btn {
+  padding: 0.2rem 0.58rem;
+  border-radius: var(--radius-full);
+  font-size: 0.72rem;
+  font-weight: 700;
+  background-color: var(--status-rose-bg);
+  color: var(--status-rose);
+  border: 1px solid var(--status-rose-border);
+  transition: opacity 150ms ease, transform 120ms ease;
+}
+
+.nav-logout-btn:hover,
+.inline-logout-btn:hover {
+  opacity: 0.9;
+}
+
+.nav-logout-btn:active,
+.inline-logout-btn:active {
+  transform: scale(0.97);
+}
+
 .icon-btn {
   width: 38px;
   height: 38px;
