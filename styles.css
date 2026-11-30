@@ -262,8 +262,7 @@ html.high-contrast .top-nav {
   white-space: nowrap;
 }
 
-.nav-logout-btn,
-.inline-logout-btn {
+.nav-logout-btn {
   padding: 0.2rem 0.58rem;
   border-radius: var(--radius-full);
   font-size: 0.72rem;
@@ -274,13 +273,11 @@ html.high-contrast .top-nav {
   transition: opacity 150ms ease, transform 120ms ease;
 }
 
-.nav-logout-btn:hover,
-.inline-logout-btn:hover {
+.nav-logout-btn:hover {
   opacity: 0.9;
 }
 
-.nav-logout-btn:active,
-.inline-logout-btn:active {
+.nav-logout-btn:active {
   transform: scale(0.97);
 }
 

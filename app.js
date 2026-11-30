@@ -19,6 +19,7 @@
     category: 'All',
     quizMode: 'full',
     selectedStudent: '',
+    isLoggedIn: false,
     roster: [],
     teachers: [],
     filteredRoster: [],
@@ -74,7 +75,6 @@
     studentDropdownMenu: document.getElementById('studentDropdownMenu'),
     selectedStudentPill: document.getElementById('selectedStudentPill'),
     selectedStudentNameLabel: document.getElementById('selectedStudentNameLabel'),
-    homeLogoutBtn: document.getElementById('homeLogoutBtn'),
     navStudentSessionChip: document.getElementById('navStudentSessionChip'),
     navStudentNameLabel: document.getElementById('navStudentNameLabel'),
     navLogoutBtn: document.getElementById('navLogoutBtn'),
@@ -501,6 +501,7 @@
   }
 
   function openDropdown() {
+    if (state.isLoggedIn) return;
     renderStudentDropdown(el.studentSearchInput.value === state.selectedStudent ? '' : el.studentSearchInput.value);
     el.studentDropdownMenu.classList.add('open');
     el.studentSearchInput.setAttribute('aria-expanded', 'true');
@@ -576,8 +577,11 @@
 
   function renderSelectedStudentSession() {
     const hasStudent = Boolean(state.selectedStudent);
+    const activeLogin = hasStudent && state.isLoggedIn;
     el.selectedStudentPill.style.display = hasStudent ? 'inline-flex' : 'none';
-    el.navStudentSessionChip.style.display = hasStudent ? 'inline-flex' : 'none';
+    el.navStudentSessionChip.style.display = activeLogin ? 'inline-flex' : 'none';
+    el.studentSearchInput.disabled = activeLogin;
+    el.toggleDropdownBtn.disabled = activeLogin;
     if (hasStudent) {
       el.selectedStudentNameLabel.textContent = state.selectedStudent;
       el.navStudentNameLabel.textContent = state.selectedStudent;
@@ -591,6 +595,7 @@
 
   function logoutStudent(focusDropdown = true) {
     clearActiveQuizSession();
+    state.isLoggedIn = false;
     state.selectedStudent = '';
     state.cloudStudentAttempts = [];
     el.studentSearchInput.value = '';
@@ -734,6 +739,7 @@
       : DATA.questions.filter((q) => q.category === state.category);
 
     const ordered = state.adminConfig.shuffleQuestions ? shuffleArray(source) : source.slice();
+    state.isLoggedIn = true;
     state.quizMode = 'full';
     state.deck = ordered.map(prepareQuestionEntry);
     state.currentIndex = 0;
@@ -752,6 +758,7 @@
       : getStudentCheckpoint(state.selectedStudent);
     cp.inProgress = serializeInProgressCheckpoint(0);
     saveStudentCheckpoint(state.selectedStudent, cp, false);
+    renderSelectedStudentSession();
     renderHomeCheckpointCard();
 
     el.activeStudentBadge.textContent = `Student: ${state.selectedStudent}`;
@@ -785,6 +792,7 @@
     }
 
     const ordered = state.adminConfig.shuffleQuestions ? shuffleArray(source) : source.slice();
+    state.isLoggedIn = true;
     state.quizMode = 'wrong';
     state.category = 'Wrong Questions';
     state.deck = ordered.map(prepareQuestionEntry);
@@ -801,6 +809,7 @@
 
     cp.inProgress = serializeInProgressCheckpoint(0);
     saveStudentCheckpoint(state.selectedStudent, cp, false);
+    renderSelectedStudentSession();
     renderHomeCheckpointCard();
 
     el.activeStudentBadge.textContent = `Student: ${state.selectedStudent}`;
@@ -827,6 +836,7 @@
       return;
     }
 
+    state.isLoggedIn = true;
     state.quizMode = prog.mode === 'wrong' ? 'wrong' : 'full';
     state.category = prog.category || 'All';
     state.deck = restoredDeck.map(prepareQuestionEntry);
@@ -834,6 +844,7 @@
     state.streak = Number(prog.streak) || 0;
     state.bestStreak = Number(prog.bestStreak) || 0;
     state.hintsUsedCount = Number(prog.hintsUsedCount) || 0;
+    renderSelectedStudentSession();
 
     state.answers = new Array(state.deck.length).fill(null);
     if (Array.isArray(prog.answers)) {
@@ -1622,6 +1633,7 @@
       delBtn.addEventListener('click', async () => {
         state.roster.splice(idx, 1);
         if (state.selectedStudent === name) {
+          state.isLoggedIn = false;
           state.selectedStudent = '';
           el.studentSearchInput.value = '';
           renderSelectedStudentSession();
@@ -1789,7 +1801,6 @@
   el.restartQuizBtn.addEventListener('click', () => startQuizFromBeginning('All'));
   el.playAgainBtn.addEventListener('click', () => startQuizFromBeginning('All'));
 
-  el.homeLogoutBtn.addEventListener('click', (e) => { e.stopPropagation(); logoutStudent(true); });
   el.navLogoutBtn.addEventListener('click', (e) => { e.stopPropagation(); logoutStudent(true); });
   el.changeStudentBtn.addEventListener('click', (e) => { e.stopPropagation(); logoutStudent(true); });
 
