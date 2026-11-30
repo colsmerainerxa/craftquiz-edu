@@ -673,7 +673,35 @@
     };
   }
 
+  function getAnsweredEntries() {
+    return state.answers.filter(Boolean);
+  }
+
+  function getNextUnansweredIndex(fromIdx) {
+    for (let i = fromIdx + 1; i < state.deck.length; i++) {
+      if (!state.answers[i]) return i;
+    }
+    for (let i = 0; i < fromIdx; i++) {
+      if (!state.answers[i]) return i;
+    }
+    return -1;
+  }
+
   function serializeInProgressCheckpoint(resumeIdx) {
+    const serializedAnswers = [];
+    state.answers.forEach((a, idx) => {
+      if (!a || !a.question) return;
+      serializedAnswers.push({
+        index: idx,
+        questionId: a.question.id,
+        chosenIndex: a.chosenIndex,
+        isCorrect: a.isCorrect,
+        triesCount: a.triesCount,
+        usedHint: a.usedHint,
+        earnedXp: a.earnedXp
+      });
+    });
+
     return {
       mode: state.quizMode,
       category: state.category,
@@ -683,14 +711,7 @@
       streak: state.streak,
       bestStreak: state.bestStreak,
       hintsUsedCount: state.hintsUsedCount,
-      answers: state.answers.map((a) => ({
-        questionId: a.question.id,
-        chosenIndex: a.chosenIndex,
-        isCorrect: a.isCorrect,
-        triesCount: a.triesCount,
-        usedHint: a.usedHint,
-        earnedXp: a.earnedXp
-      })),
+      answers: serializedAnswers,
       updatedAt: Date.now()
     };
   }
@@ -720,7 +741,7 @@
     state.streak = 0;
     state.bestStreak = 0;
     state.hintsUsedCount = 0;
-    state.answers = [];
+    state.answers = new Array(state.deck.length).fill(null);
     state.answeredCurrent = false;
     state.currentQuestionWrongTries = 0;
     state.currentQuestionTriedIndices = new Set();
@@ -772,7 +793,7 @@
     state.streak = 0;
     state.bestStreak = 0;
     state.hintsUsedCount = 0;
-    state.answers = [];
+    state.answers = new Array(state.deck.length).fill(null);
     state.answeredCurrent = false;
     state.currentQuestionWrongTries = 0;
     state.currentQuestionTriedIndices = new Set();
@@ -809,29 +830,37 @@
     state.quizMode = prog.mode === 'wrong' ? 'wrong' : 'full';
     state.category = prog.category || 'All';
     state.deck = restoredDeck.map(prepareQuestionEntry);
-    state.currentIndex = Math.min(Math.max(0, Number(prog.resumeIndex) || 0), state.deck.length);
     state.score = Number(prog.score) || 0;
     state.streak = Number(prog.streak) || 0;
     state.bestStreak = Number(prog.bestStreak) || 0;
     state.hintsUsedCount = Number(prog.hintsUsedCount) || 0;
 
-    state.answers = Array.isArray(prog.answers)
-      ? prog.answers
-          .map((a) => {
-            const qObj = state.deck.find((dq) => dq.id === a.questionId) || prepareQuestionEntry(qMap.get(a.questionId));
-            if (!qObj) return null;
-            return {
-              question: qObj,
-              chosenIndex: a.chosenIndex,
-              isCorrect: !!a.isCorrect,
-              solved: true,
-              triesCount: a.triesCount || 1,
-              usedHint: !!a.usedHint,
-              earnedXp: Number(a.earnedXp) || 0
-            };
-          })
-          .filter(Boolean)
-      : [];
+    state.answers = new Array(state.deck.length).fill(null);
+    if (Array.isArray(prog.answers)) {
+      prog.answers.forEach((a, fallbackIdx) => {
+        if (!a) return;
+        const slotIdx = typeof a.index === 'number'
+          ? a.index
+          : state.deck.findIndex((dq) => dq.id === a.questionId);
+        const targetIdx = slotIdx >= 0 && slotIdx < state.deck.length ? slotIdx : fallbackIdx;
+        const qObj = state.deck[targetIdx] || prepareQuestionEntry(qMap.get(a.questionId));
+        if (!qObj || targetIdx < 0 || targetIdx >= state.deck.length) return;
+        state.answers[targetIdx] = {
+          question: qObj,
+          chosenIndex: a.chosenIndex,
+          isCorrect: !!a.isCorrect,
+          solved: true,
+          triesCount: a.triesCount || 1,
+          usedHint: !!a.usedHint,
+          earnedXp: Number(a.earnedXp) || 0
+        };
+      });
+    }
+
+    const firstOpen = getNextUnansweredIndex(-1);
+    state.currentIndex = firstOpen >= 0
+      ? Math.min(Math.max(0, Number(prog.resumeIndex) || firstOpen), state.deck.length - 1)
+      : state.deck.length;
 
     state.answeredCurrent = false;
     state.currentQuestionWrongTries = 0;
@@ -845,7 +874,7 @@
     updateStatsHeader();
     renderTopicPills();
 
-    if (state.currentIndex >= state.deck.length) {
+    if (getAnsweredEntries().length >= state.deck.length || state.currentIndex >= state.deck.length) {
       finishQuiz();
       return;
     }
@@ -899,14 +928,14 @@
       updateTimerDisplay();
       if (state.secondsLeft <= 0) {
         stopTimer();
-        // Speed bonus ends, but student still keeps trying until they find the correct answer!
+        // Speed bonus ends, but student still keeps their 1 allowed attempt on this question!
         if (!state.answeredCurrent) {
           el.explanationBox.className = 'explanation-box is-wrong';
-          el.feedbackStatus.textContent = "Time's up for speed bonus — keep trying!";
-          el.xpToast.textContent = 'Try until correct';
+          el.feedbackStatus.textContent = "Time's up for speed bonus — pick your answer!";
+          el.xpToast.textContent = '1 attempt left';
           el.explanationText.textContent = state.adminConfig.allowHints && !state.currentHintRevealed
-            ? 'No rush! Use Show Hint above if you need a clue, then pick the right answer.'
-            : 'Take your time and choose the right answer to move on!';
+            ? 'No rush! You have 1 answer per question—use Show Hint above if you need a clue.'
+            : 'Take your time! You have 1 answer for this question.';
           el.nextQuestionBtn.style.display = 'none';
           el.feedbackPanel.classList.add('visible');
         }
@@ -950,14 +979,33 @@
     return stack;
   }
 
+  function getNextButtonLabel() {
+    if (getAnsweredEntries().length >= state.deck.length) {
+      return 'View Final Results →';
+    }
+    if (state.currentIndex === state.deck.length - 1) {
+      const nextOpen = getNextUnansweredIndex(state.currentIndex);
+      if (nextOpen >= 0) return `Go to Question ${nextOpen + 1} →`;
+    }
+    return 'Next Question →';
+  }
+
+  function jumpToQuestion(targetIndex) {
+    if (targetIndex < 0 || targetIndex >= state.deck.length) return;
+    stopTimer();
+    state.currentIndex = targetIndex;
+    renderCurrentQuestion();
+  }
+
   function renderCurrentQuestion() {
     const q = state.deck[state.currentIndex];
     if (!q) return;
 
-    state.answeredCurrent = false;
+    const existingAns = state.answers[state.currentIndex];
+    state.answeredCurrent = Boolean(existingAns);
     state.currentQuestionWrongTries = 0;
     state.currentQuestionTriedIndices = new Set();
-    state.currentHintRevealed = false;
+    state.currentHintRevealed = existingAns ? !!existingAns.usedHint : false;
 
     el.questionCounter.textContent = state.quizMode === 'wrong'
       ? `Wrong Q ${state.currentIndex + 1} of ${state.deck.length} (Original #${q.id})`
@@ -980,24 +1028,33 @@
       el.questionVisualArea.appendChild(renderMakeCodeBlocks(q.blocks));
     }
 
-    // Hint UI (respects Admin setting)
-    el.hintBox.classList.remove('visible');
+    // Hint UI (respects Admin setting; stays locked if already answered)
+    el.hintBox.classList.toggle('visible', Boolean(existingAns && existingAns.usedHint));
     el.hintText.textContent = q.hint;
     if (state.adminConfig.allowHints) {
       el.hintRow.style.display = 'flex';
-      el.revealHintBtn.disabled = false;
-      el.hintBtnLabel.textContent = 'Show Hint (H)';
+      el.revealHintBtn.disabled = Boolean(existingAns);
+      el.hintBtnLabel.textContent = existingAns && existingAns.usedHint ? 'Hint Shown' : 'Show Hint (H)';
     } else {
       el.hintRow.style.display = 'none';
     }
 
-    // Answer Options (2x2)
+    // Answer Options (2x2) — 1 answer allowed per question
     el.optionsGrid.innerHTML = '';
     q.displayOptions.forEach((optText, idx) => {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'option-btn';
       btn.dataset.index = String(idx);
+
+      if (existingAns) {
+        btn.disabled = true;
+        if (idx === existingAns.chosenIndex) {
+          btn.classList.add(existingAns.isCorrect ? 'correct' : 'wrong');
+        } else {
+          btn.classList.add('dimmed');
+        }
+      }
 
       const letter = document.createElement('span');
       letter.className = 'option-letter';
@@ -1009,18 +1066,34 @@
 
       btn.appendChild(letter);
       btn.appendChild(label);
-      btn.addEventListener('click', () => handleAnswer(idx, false));
+      btn.addEventListener('click', () => handleAnswer(idx));
       el.optionsGrid.appendChild(btn);
     });
 
-    el.feedbackPanel.classList.remove('visible');
-    el.nextQuestionBtn.textContent =
-      state.currentIndex === state.deck.length - 1
-        ? 'View Final Results →'
-        : 'Next Question →';
+    el.nextQuestionBtn.textContent = getNextButtonLabel();
+
+    if (existingAns) {
+      stopTimer();
+      el.timerPill.style.display = 'none';
+      el.feedbackPanel.classList.add('visible');
+      el.nextQuestionBtn.style.display = 'inline-flex';
+      if (existingAns.isCorrect) {
+        el.explanationBox.className = 'explanation-box is-correct';
+        el.feedbackStatus.textContent = 'Great Job! Already Answered Correctly!';
+        el.xpToast.textContent = `+${existingAns.earnedXp || 0} XP`;
+        el.explanationText.textContent = q.explanation;
+      } else {
+        el.explanationBox.className = 'explanation-box is-wrong';
+        el.feedbackStatus.textContent = 'Incorrect (Locked — 1 Answer per Question)';
+        el.xpToast.textContent = '+0 XP';
+        el.explanationText.textContent = 'Saved to your Re-Quiz checkpoint so you can practice this question again later!';
+      }
+    } else {
+      el.feedbackPanel.classList.remove('visible');
+      startTimer(false);
+    }
 
     renderQuestionDots();
-    startTimer(false);
   }
 
   function revealHint() {
@@ -1034,116 +1107,111 @@
   }
 
   function handleAnswer(chosenIndex) {
-    if (state.answeredCurrent || chosenIndex < 0 || state.currentQuestionTriedIndices.has(chosenIndex)) return;
+    if (state.answeredCurrent || state.answers[state.currentIndex] || chosenIndex < 0) return;
 
     const q = state.deck[state.currentIndex];
     const isCorrect = chosenIndex === q.displayCorrectIndex;
     const optionBtns = el.optionsGrid.querySelectorAll('.option-btn');
 
-    if (!isCorrect) {
-      // Wrong choice: NEVER reveal the right answer—mark only this wrong choice and let the student keep trying!
-      state.currentQuestionWrongTries += 1;
-      state.currentQuestionTriedIndices.add(chosenIndex);
-      state.streak = 0;
-      playTone('wrong');
-      updateStatsHeader();
-
-      const wrongBtn = optionBtns[chosenIndex];
-      if (wrongBtn) {
-        wrongBtn.classList.add('wrong');
-        wrongBtn.disabled = true;
-      }
-
-      el.explanationBox.className = 'explanation-box is-wrong';
-      el.feedbackStatus.textContent = 'Not quite right! Try another answer.';
-      el.xpToast.textContent = `Tries: ${state.currentQuestionWrongTries}`;
-      el.explanationText.textContent = state.adminConfig.allowHints && !state.currentHintRevealed
-        ? 'Do not give up! Click Show Hint above for a clue, then choose another option.'
-        : 'Read the question carefully and choose one of the remaining options!';
-      el.nextQuestionBtn.style.display = 'none';
-      el.feedbackPanel.classList.add('visible');
-      return;
-    }
-
-    // Correct choice found!
+    // Only ONE answer allowed per question number! Lock all 4 buttons immediately.
     state.answeredCurrent = true;
     stopTimer();
 
-    const firstTry = state.currentQuestionWrongTries === 0;
-    if (firstTry) {
+    let earnedXp = 0;
+    if (isCorrect) {
       state.streak += 1;
       state.bestStreak = Math.max(state.bestStreak, state.streak);
+      const speedBonus = Math.max(0, state.secondsLeft * 2);
+      const streakMult = state.streak >= 5 ? 2 : state.streak >= 3 ? 1.5 : 1;
+      earnedXp = Math.round((100 + speedBonus) * streakMult);
+      state.score += earnedXp;
+      updateRecordIfHigher(state.score);
+      playTone('correct');
+    } else {
+      state.streak = 0;
+      playTone('wrong');
     }
-    const baseXp = firstTry ? 100 : Math.max(40, 100 - state.currentQuestionWrongTries * 25);
-    const speedBonus = firstTry ? Math.max(0, state.secondsLeft * 2) : 0;
-    const streakMult = firstTry ? (state.streak >= 5 ? 2 : state.streak >= 3 ? 1.5 : 1) : 1;
-    const earnedXp = Math.round((baseXp + speedBonus) * streakMult);
 
-    state.score += earnedXp;
-    updateRecordIfHigher(state.score);
-    playTone('correct');
-
-    state.answers.push({
+    state.answers[state.currentIndex] = {
       question: q,
       chosenIndex,
-      isCorrect: firstTry, // First-try mastery for accuracy breakdown
-      solved: true,
-      triesCount: state.currentQuestionWrongTries + 1,
+      isCorrect,
+      solved: isCorrect,
+      triesCount: 1,
       usedHint: state.currentHintRevealed,
       earnedXp
-    });
+    };
 
     if (state.selectedStudent) {
       const cp = getStudentCheckpoint(state.selectedStudent);
       const missedSet = new Set(cp.missedIds);
       const masteredSet = new Set(cp.masteredIds);
 
-      if (firstTry) {
+      if (isCorrect) {
         missedSet.delete(q.id);
         masteredSet.add(q.id);
         cp.xpByQuestion[q.id] = Math.max(Number(cp.xpByQuestion[q.id]) || 0, earnedXp);
       } else {
         missedSet.add(q.id);
-        cp.xpByQuestion[q.id] = Number(cp.xpByQuestion[q.id]) || earnedXp;
+        masteredSet.delete(q.id);
+        cp.xpByQuestion[q.id] = Number(cp.xpByQuestion[q.id]) || 0;
       }
 
       cp.missedIds = DATA.questions.map((item) => item.id).filter((id) => missedSet.has(id));
       cp.masteredIds = DATA.questions.map((item) => item.id).filter((id) => masteredSet.has(id));
       cp.bestStreak = Math.max(cp.bestStreak || 0, state.bestStreak);
-      cp.inProgress = serializeInProgressCheckpoint(state.currentIndex + 1);
+      const nextIdx = getNextUnansweredIndex(state.currentIndex);
+      cp.inProgress = serializeInProgressCheckpoint(nextIdx >= 0 ? nextIdx : state.deck.length);
       saveStudentCheckpoint(state.selectedStudent, cp, true);
       renderHomeCheckpointCard();
     }
 
     updateStatsHeader();
 
+    // Never reveal the correct option if the student got it wrong!
     optionBtns.forEach((btn, idx) => {
       btn.disabled = true;
-      if (idx === q.displayCorrectIndex) {
-        btn.classList.add('correct');
-      } else if (!state.currentQuestionTriedIndices.has(idx)) {
+      if (idx === chosenIndex) {
+        btn.classList.add(isCorrect ? 'correct' : 'wrong');
+      } else {
         btn.classList.add('dimmed');
       }
     });
+    if (el.revealHintBtn) el.revealHintBtn.disabled = true;
 
-    el.explanationBox.className = 'explanation-box is-correct';
-    if (firstTry) {
+    if (isCorrect) {
+      el.explanationBox.className = 'explanation-box is-correct';
       el.feedbackStatus.textContent = state.streak >= 3
         ? `Awesome! ${state.streak}x Streak!`
-        : 'Great Job! First Try!';
+        : 'Great Job! Correct!';
+      el.xpToast.textContent = `+${earnedXp} XP`;
+      el.explanationText.textContent = q.explanation;
     } else {
-      el.feedbackStatus.textContent = `You got it! (${state.currentQuestionWrongTries + 1} tries)`;
+      el.explanationBox.className = 'explanation-box is-wrong';
+      el.feedbackStatus.textContent = 'Incorrect! Saved for Re-Quiz.';
+      el.xpToast.textContent = '+0 XP';
+      el.explanationText.textContent = 'Locked (1 answer per question). The right answer stays hidden—you can practice this question again via Re-Quiz Wrong Questions!';
     }
-    el.xpToast.textContent = `+${earnedXp} XP`;
-    el.explanationText.textContent = q.explanation;
+
+    el.nextQuestionBtn.textContent = getNextButtonLabel();
     el.nextQuestionBtn.style.display = 'inline-flex';
     el.feedbackPanel.classList.add('visible');
     renderQuestionDots();
   }
 
   function nextQuestion() {
+    if (getAnsweredEntries().length >= state.deck.length) {
+      finishQuiz();
+      return;
+    }
     if (state.currentIndex < state.deck.length - 1) {
       state.currentIndex += 1;
+      renderCurrentQuestion();
+      return;
+    }
+    const nextOpen = getNextUnansweredIndex(state.currentIndex);
+    if (nextOpen >= 0) {
+      state.currentIndex = nextOpen;
       renderCurrentQuestion();
     } else {
       finishQuiz();
@@ -1153,8 +1221,9 @@
   async function finishQuiz() {
     stopTimer();
     playTone('finish');
+    const answered = getAnsweredEntries();
     const total = state.deck.length;
-    const correctCount = state.answers.filter((a) => a.isCorrect).length;
+    const correctCount = answered.filter((a) => a.isCorrect).length;
     const accuracy = total > 0 ? Math.round((correctCount / total) * 100) : 0;
 
     let entryScore = state.score;
@@ -1207,15 +1276,20 @@
   function renderQuestionDots() {
     el.questionDots.innerHTML = '';
     state.deck.forEach((_, idx) => {
-      const dot = document.createElement('span');
+      const dot = document.createElement('button');
+      dot.type = 'button';
       dot.className = 'q-dot';
       dot.textContent = String(idx + 1);
+      dot.title = `Jump to Question ${idx + 1}`;
+      dot.setAttribute('aria-label', `Jump to Question ${idx + 1}`);
       const ans = state.answers[idx];
       if (ans) {
         dot.classList.add(ans.isCorrect ? 'dot-correct' : 'dot-wrong');
-      } else if (idx === state.currentIndex) {
+      }
+      if (idx === state.currentIndex) {
         dot.classList.add('current');
       }
+      dot.addEventListener('click', () => jumpToQuestion(idx));
       el.questionDots.appendChild(dot);
     });
   }
@@ -1253,8 +1327,9 @@
   }
 
   function renderResultsView() {
-    const total = state.answers.length;
-    const correctCount = state.answers.filter((a) => a.isCorrect).length;
+    const answered = getAnsweredEntries();
+    const total = answered.length;
+    const correctCount = answered.filter((a) => a.isCorrect).length;
     const accuracy = total > 0 ? Math.round((correctCount / total) * 100) : 0;
 
     el.rankBadge.textContent = total > 0 ? getRankTitle(accuracy) : 'No Quiz Finished Yet';
@@ -1302,7 +1377,7 @@
       el.categoryBreakdown.innerHTML = '<p style="font-size:0.86rem; color: var(--ink-muted); margin:0;">No answer data yet.</p>';
     } else {
       cats.forEach((cat) => {
-        const items = state.answers.filter((a) => a.question.category === cat);
+        const items = answered.filter((a) => a.question.category === cat);
         if (items.length === 0) return;
         const ok = items.filter((a) => a.isCorrect).length;
         const pct = Math.round((ok / items.length) * 100);
@@ -1344,32 +1419,49 @@
       });
     }
 
-    // Answer Review List
+    // Answer Review List (keep right answers hidden for wrong items so students practice via Re-Quiz!)
     el.reviewList.innerHTML = '';
     if (total === 0) {
       el.reviewList.innerHTML = '<div class="card review-item" style="color:var(--ink-muted); font-size:0.88rem;">No questions answered yet.</div>';
     } else {
-      state.answers.forEach((ans, idx) => {
+      answered.forEach((ans, idx) => {
         const card = document.createElement('div');
         card.className = 'card review-item';
         const q = ans.question;
+        const chosenOpt = `${LETTERS[ans.chosenIndex]}. ${q.displayOptions[ans.chosenIndex]}`;
         const rightOpt = `${LETTERS[q.displayCorrectIndex]}. ${q.displayOptions[q.displayCorrectIndex]}`;
 
-        card.innerHTML = `
-          <div class="review-item-head">
-            <span>Question ${idx + 1} • ${escapeHtml(q.category)}</span>
-            <span style="color:${ans.isCorrect ? 'var(--status-emerald)' : 'var(--accent-amber)'};">
-              ${ans.isCorrect ? '✓ First Try' : `✓ Solved in ${ans.triesCount || 2} tries`}${ans.usedHint ? ' • Hint Used' : ''}
-            </span>
-          </div>
-          <p style="margin:0 0 0.45rem; font-weight:700; font-size:0.93rem;">${escapeHtml(q.question)}</p>
-          <p style="margin:0 0 0.25rem; font-size:0.83rem; color:var(--status-emerald);">
-            Correct Answer: <strong>${escapeHtml(rightOpt)}</strong>
-          </p>
-          <p style="margin:0.4rem 0 0; font-size:0.82rem; color:var(--ink-secondary); background:var(--bg-cream); padding:0.55rem 0.75rem; border-radius:8px; border:1px solid var(--border-warm);">
-            <strong>Explanation:</strong> ${escapeHtml(q.explanation)}
-          </p>
-        `;
+        card.innerHTML = ans.isCorrect
+          ? `
+            <div class="review-item-head">
+              <span>Question #${q.id} (${idx + 1}) • ${escapeHtml(q.category)}</span>
+              <span style="color:var(--status-emerald);">
+                ✓ Correct${ans.usedHint ? ' • Hint Used' : ''}
+              </span>
+            </div>
+            <p style="margin:0 0 0.45rem; font-weight:700; font-size:0.93rem;">${escapeHtml(q.question)}</p>
+            <p style="margin:0 0 0.25rem; font-size:0.83rem; color:var(--status-emerald);">
+              Correct Answer: <strong>${escapeHtml(rightOpt)}</strong>
+            </p>
+            <p style="margin:0.4rem 0 0; font-size:0.82rem; color:var(--ink-secondary); background:var(--bg-cream); padding:0.55rem 0.75rem; border-radius:8px; border:1px solid var(--border-warm);">
+              <strong>Explanation:</strong> ${escapeHtml(q.explanation)}
+            </p>
+          `
+          : `
+            <div class="review-item-head">
+              <span>Question #${q.id} (${idx + 1}) • ${escapeHtml(q.category)}</span>
+              <span style="color:var(--status-rose);">
+                ✕ Incorrect • Saved to Re-Quiz${ans.usedHint ? ' • Hint Used' : ''}
+              </span>
+            </div>
+            <p style="margin:0 0 0.45rem; font-weight:700; font-size:0.93rem;">${escapeHtml(q.question)}</p>
+            <p style="margin:0 0 0.25rem; font-size:0.83rem; color:var(--status-rose);">
+              Your Answer: <strong>${escapeHtml(chosenOpt)}</strong>
+            </p>
+            <p style="margin:0.4rem 0 0; font-size:0.82rem; color:var(--accent-amber); background:var(--accent-amber-soft); padding:0.55rem 0.75rem; border-radius:8px; border:1px solid var(--accent-amber-border);">
+              Answer stays hidden! Click <strong>Re-Quiz Wrong Questions</strong> above to try this question again.
+            </p>
+          `;
         el.reviewList.appendChild(card);
       });
     }

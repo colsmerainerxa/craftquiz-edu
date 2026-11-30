@@ -1455,8 +1455,8 @@ html.high-contrast .hint-btn:hover:not(:disabled) {
 }
 
 .q-dot {
-  width: 26px;
-  height: 26px;
+  width: 28px;
+  height: 28px;
   border-radius: 7px;
   font-size: 0.72rem;
   font-weight: 700;
@@ -1465,12 +1465,21 @@ html.high-contrast .hint-btn:hover:not(:disabled) {
   border: 1px solid var(--border-warm);
   display: grid;
   place-items: center;
+  cursor: pointer;
+  transition: transform 120ms ease, border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.q-dot:hover {
+  border-color: var(--accent-amber);
+  color: var(--ink-primary);
+  transform: translateY(-1px);
 }
 
 .q-dot.current {
   border-color: var(--accent-amber);
   color: var(--accent-amber);
   background-color: var(--accent-amber-soft);
+  box-shadow: 0 0 0 2px rgba(180, 83, 9, 0.25);
 }
 
 .q-dot.dot-correct {
@@ -1483,6 +1492,11 @@ html.high-contrast .hint-btn:hover:not(:disabled) {
   background-color: var(--status-rose-bg);
   border-color: var(--status-rose);
   color: var(--status-rose);
+}
+
+.q-dot.current.dot-correct,
+.q-dot.current.dot-wrong {
+  box-shadow: 0 0 0 2px var(--accent-amber);
 }
 
 /* Pustaka Materi View */
