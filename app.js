@@ -1697,9 +1697,9 @@
   el.restartQuizBtn.addEventListener('click', () => startQuizFromBeginning('All'));
   el.playAgainBtn.addEventListener('click', () => startQuizFromBeginning('All'));
 
-  el.homeLogoutBtn.addEventListener('click', () => logoutStudent(true));
-  el.navLogoutBtn.addEventListener('click', () => logoutStudent(true));
-  el.changeStudentBtn.addEventListener('click', () => logoutStudent(true));
+  el.homeLogoutBtn.addEventListener('click', (e) => { e.stopPropagation(); logoutStudent(true); });
+  el.navLogoutBtn.addEventListener('click', (e) => { e.stopPropagation(); logoutStudent(true); });
+  el.changeStudentBtn.addEventListener('click', (e) => { e.stopPropagation(); logoutStudent(true); });
 
   el.goGlossaryBtn.addEventListener('click', () => switchView('glossary'));
   el.goLeaderboardBtn.addEventListener('click', () => switchView('leaderboard'));

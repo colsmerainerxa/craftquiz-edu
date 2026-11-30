@@ -213,15 +213,16 @@ html.high-contrast .top-nav {
 }
 
 .nav-pill {
-  padding: 0.42rem 0.95rem;
+  padding: 0.42rem 0.9rem;
   border-radius: var(--radius-full);
-  font-size: 0.85rem;
+  font-size: 0.84rem;
   font-weight: 600;
   color: var(--ink-secondary);
   transition: all 150ms cubic-bezier(.4, 0, .2, 1);
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
+  white-space: nowrap;
 }
 
 .nav-pill:hover {
@@ -255,7 +256,7 @@ html.high-contrast .top-nav {
   font-size: 0.78rem;
   font-weight: 700;
   color: var(--ink-primary);
-  max-width: 150px;
+  max-width: 115px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
