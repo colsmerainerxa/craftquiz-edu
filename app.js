@@ -53,11 +53,428 @@
     prefs: {
       highContrast: false,
       largeText: false,
-      sound: true
+      sound: true,
+      lang: 'en'
     }
   };
 
+  const UI_TEXT = {
+    en: {
+      docTitle: 'CraftQuiz Edu — Minecraft Education Block Coding Quiz',
+      brandSub: 'Minecraft Education • Block Coding',
+      navHome: 'Home',
+      navQuiz: 'Quiz (30 Qs)',
+      navBlocks: 'Blocks Guide',
+      navBoard: 'Leaderboard',
+      navResults: 'Results',
+      navAdmin: 'Admin',
+      mobHome: 'Home',
+      mobQuiz: 'Quiz',
+      mobBlocks: 'Blocks',
+      mobBoard: 'Board',
+      mobResults: 'Results',
+      mobAdmin: 'Admin',
+      logoutBtn: 'Logout',
+      logoutTitle: 'Logout current student',
+      eyebrowCount: '30 Block-Coding Questions',
+      eyebrowLevel: 'Elementary Level',
+      heroTitle: 'Minecraft Education Block Coding Quiz',
+      heroDesc: 'Practice MakeCode puzzle blocks, The Agent, coordinates, loops, and coding basics! Pick your name from the class dropdown below and test your skills with helpful hints.',
+      studentDropdownLabel: 'Find & Select Your Name (Student Dropdown)',
+      studentSearchPlaceholder: 'Search or click to pick your name...',
+      startQuizBtn: 'Start Quiz',
+      readyLabel: '✓ Ready:',
+      continueCheckpoint: 'Continue Checkpoint',
+      continueFromQ: 'Continue from Q{q}',
+      reQuizWrong: 'Re-Quiz Wrong Questions',
+      reQuizWrongShort: 'Re-Quiz Wrong ({count})',
+      reQuizWrongFull: 'Re-Quiz Wrong Questions ({count} Qs)',
+      setupErrorMsg: 'Please search and choose your name from the dropdown first!',
+      showcaseTitle: 'MAKECODE PUZZLE BLOCKS',
+      showcasePressC: '[PRESS C]',
+      tagVisualBlocks: 'Visual Blocks',
+      tagHelpfulHints: 'Helpful Hints',
+      tagStreakXp: 'Streak XP',
+      feat1Title: 'Kid-Friendly Block Code',
+      feat1Desc: 'Every coding question uses colorful MakeCode puzzle blocks—easy to read and understand for elementary students.',
+      feat2Title: 'Helpful Hints Built In',
+      feat2Desc: 'Stuck on a tricky block? Click <strong>Show Hint</strong> for a friendly clue before picking your answer.',
+      feat3Title: 'Checkpoint & Wrong-Only Re-Quiz',
+      feat3Desc: 'Your progress saves automatically per account! Re-quiz only the questions you missed without restarting from Question 1.',
+      restartFromQ1: '↻ Restart from Q1',
+      keyboardTip: 'Shortcuts: keys 1–4 pick • H hint • Enter next',
+      hintPrefix: 'Hint:',
+      showHintBtn: 'Show Hint (H)',
+      hintShownBtn: 'Hint Shown',
+      nextQuestionBtn: 'Next Question →',
+      viewFinalResults: 'View Final Results →',
+      goToQuestion: 'Go to Question {q} →',
+      glossaryHeading: 'MakeCode Blocks Guide',
+      glossarySub: 'Quick and simple block-coding reference for elementary Minecraft Education students.',
+      resultsHeading: 'Quiz Results',
+      resultsSubtitleEmpty: 'Finish the 30-question quiz to see your score here.',
+      resultsSubtitleNone: 'Pick your name on Home and complete the quiz to view your score.',
+      resultsSubtitleSummary: 'Student: {student} • Topic: {topic}',
+      statTotalScore: 'Total Score',
+      statCorrect: 'Correct',
+      statBestStreak: 'Best Streak',
+      statHintsUsed: 'Hints Used',
+      retakeFullBtn: 'Retake Full Quiz (From Question 1)',
+      viewLeaderboardBtn: 'View Leaderboard',
+      logoutSwitchBtn: 'Logout / Switch Student',
+      openGlossaryBtn: 'Open Blocks Guide',
+      scoreByTopicHeading: 'Score by Topic',
+      myHistoryHeading: 'Your Attempt History',
+      myHistoryNamed: "{name}'s Attempt History",
+      myHistoryPrivacy: 'Only your own scores are shown here. Class-wide scores are private in Teacher Admin Mode.',
+      answerReviewHeading: 'Answer Review',
+      answerReviewSub: 'Check your answers and read the explanations for all questions.',
+      leaderboardHeading: 'Class Leaderboard',
+      leaderboardSub: 'Transparent scores visible to everyone. Top 5 builders are highlighted—keep practicing to climb up!',
+      adminLockHeading: 'Teacher Admin Mode',
+      adminLockDesc: 'Choose your teacher account and enter the teacher password to manage the class roster, quiz rules, and scores.',
+      adminPinPlaceholder: 'Enter password',
+      unlockBtn: 'Unlock',
+      adminPinError: 'Incorrect password for selected teacher.',
+      adminDashTitle: 'Teacher Admin Dashboard',
+      adminDashDesc: 'Manage student names, teacher accounts, quiz rules, and class score reports.',
+      exportCsvBtn: 'Export Scores (CSV)',
+      lockAdminBtn: 'Lock Admin',
+      rosterHeading: 'Student Roster',
+      resetRosterBtn: 'Reset Default 15',
+      newStudentPlaceholder: 'Add new student full name...',
+      addBtn: 'Add',
+      rulesSecurityHeading: 'Quiz Rules & Security',
+      secPerQTitle: 'Seconds Per Question',
+      secPerQDesc: 'Adjust how much time students have per question.',
+      allowHintsTitle: 'Allow Student Hints',
+      allowHintsDesc: 'Show or hide the "Show Hint" button during the quiz.',
+      shuffleOrderTitle: 'Shuffle Question Order',
+      shuffleOrderDesc: 'Randomize question order each time a quiz starts from Q1.',
+      changePwLabel: 'Change Password',
+      newPwPlaceholder: 'New password (4+ chars)',
+      savePwBtn: 'Save Password',
+      pwUpdatedMsg: 'Password updated!',
+      activeTeachersTitle: 'Active Teacher Accounts',
+      studentRecordsHeading: 'Student Attempt Records',
+      clearAllScoresBtn: 'Clear All Scores',
+      colStudentName: 'Student Name',
+      colScore: 'Score',
+      colCorrect: 'Correct',
+      colAccuracy: 'Accuracy',
+      colHints: 'Hints',
+      colStreak: 'Best Streak',
+      colDate: 'Date',
+      colAction: 'Action',
+      siteFooter: 'CraftQuiz Edu • Minecraft Education Block Coding • Elementary Edition',
+      a11yTitle: 'Accessibility & Preferences',
+      contrastTitle: 'High Contrast Mode (Dark Obsidian)',
+      contrastDesc: 'Dark background with high-visibility WCAG AAA gold accents.',
+      largeTextTitle: 'Large Text Size',
+      largeTextDesc: 'Enlarges typography for classroom projectors and easy reading.',
+      soundTitle: 'Quiz Sound Effects',
+      soundDesc: 'Soft audio cues for correct answers, mistakes, and streaks.',
+      noAccountFound: 'No account found matching "{q}"',
+      groupStudents: 'Students',
+      groupTeachers: 'Teachers (Preview / Demo)',
+      teacherTag: 'Teacher',
+      studentNotSelected: 'Student: Not selected',
+      studentPrefix: 'Student: {name}',
+      quizModeTimer: 'Quiz Mode • {sec}s/question',
+      reQuizModeTimer: 'Checkpoint Re-Quiz ({count} Wrong Qs) • {sec}s/question',
+      wrongQuestionsCat: 'Wrong Questions',
+      cpPausedTitle: 'Checkpoint Saved: Question {nextQ} of {total}',
+      cpPausedDescWrong: '{mode} paused • {wrong} missed question(s) queued to retry',
+      cpPausedDescClean: '{mode} paused • Pick up right where you left off!',
+      cpWrongTitle: 'Checkpoint: {count} Wrong Question(s) Saved',
+      cpWrongDesc: '{mastered}/{total} mastered on first try — re-quiz only what you missed!',
+      cpClearedTitle: 'Checkpoint Cleared ({mastered}/{total}) 🎉',
+      cpClearedDesc: 'Every question solved on the first try! Click Start Quiz anytime to practice again.',
+      liveScore: 'Score: {score} XP',
+      liveStreak: 'Streak: {streak}x',
+      liveBest: 'Best: {best} XP',
+      wrongQCounter: 'Wrong Q {idx} of {total} (Original #{id})',
+      qCounter: 'Question {idx} of {total}',
+      timeUpStatus: "Time's up for speed bonus — pick your answer!",
+      timeUpBadge: '1 attempt left',
+      timeUpHintBody: 'No rush! You have 1 answer per question—use Show Hint above if you need a clue.',
+      timeUpNoHintBody: 'Take your time! You have 1 answer for this question.',
+      lockedCorrectStatus: 'Great Job! Already Answered Correctly!',
+      lockedWrongStatus: 'Incorrect (Locked — 1 Answer per Question)',
+      lockedWrongBody: 'Saved to your Re-Quiz checkpoint so you can practice this question again later!',
+      streakAwesome: 'Awesome! {streak}x Streak!',
+      greatJobCorrect: 'Great Job! Correct!',
+      incorrectSavedReQuiz: 'Incorrect! Saved for Re-Quiz.',
+      lockedWrongAnswerHidden: 'Locked (1 answer per question). The right answer stays hidden—you can practice this question again via Re-Quiz Wrong Questions!',
+      jumpToQ: 'Jump to Question {num}',
+      rankNone: 'No Quiz Finished Yet',
+      rankChamp: 'Super MakeCode Champion',
+      rankAwesome: 'Awesome Agent Builder',
+      rankExplorer: 'Rising Code Explorer',
+      rankJunior: 'Junior Block Builder',
+      resCpSaved: 'Checkpoint saved for {student}: {mastered}/{total} cleared • {wrong} wrong question(s) left to re-quiz.',
+      resCpAllCleared: '🎉 Checkpoint Cleared! {student} answered all {total}/{total} questions on the first try!',
+      resCpWrongCleared: '🎉 Wrong Questions Cleared! {student} mastered {mastered}/{total} questions so far.',
+      noAnswerData: 'No answer data yet.',
+      selectNameHistory: 'Select your name on Home to view your personal attempt history.',
+      noAttemptsYet: 'No attempts recorded for your account yet.',
+      attemptNum: 'Attempt #{num}',
+      noQuestionsAnswered: 'No questions answered yet.',
+      reviewQHead: 'Question #{id} ({num}) • {cat}',
+      reviewCorrectBadge: '✓ Correct',
+      reviewHintUsed: ' • Hint Used',
+      reviewCorrectAns: 'Correct Answer:',
+      reviewExplanation: 'Explanation:',
+      reviewWrongBadge: '✕ Incorrect • Saved to Re-Quiz',
+      reviewYourAns: 'Your Answer:',
+      reviewHiddenNote: 'Answer stays hidden! Click <strong>Re-Quiz Wrong Questions</strong> above to try this question again.',
+      lbEmpty: 'No scores recorded yet. Finish a quiz to appear on the leaderboard!',
+      lbYouTag: ' (You)',
+      lbFirstTry: 'First-Try: {acc}% • {date}',
+      adminSignedIn: 'Signed in: {name}',
+      adminStorageCloud: 'Storage: Cloud Sync (Vercel + Redis)',
+      adminStorageLocal: 'Storage: Local Browser',
+      adminCpTag: '(Checkpoint Q{next}/{total})',
+      adminWrongLeft: '({count} wrong left)',
+      adminDone: '(Done)',
+      adminPending: '(Pending)',
+      removeBtn: 'Remove',
+      deleteBtn: 'Delete',
+      adminNoRecords: 'No student attempts recorded yet.'
+    },
+    id: {
+      docTitle: 'CraftQuiz Edu — Kuis Block Coding Minecraft Education',
+      brandSub: 'Minecraft Education • Block Coding',
+      navHome: 'Beranda',
+      navQuiz: 'Kuis (30 Soal)',
+      navBlocks: 'Panduan Blok',
+      navBoard: 'Papan Skor',
+      navResults: 'Hasil',
+      navAdmin: 'Admin',
+      mobHome: 'Beranda',
+      mobQuiz: 'Kuis',
+      mobBlocks: 'Blok',
+      mobBoard: 'Skor',
+      mobResults: 'Hasil',
+      mobAdmin: 'Admin',
+      logoutBtn: 'Keluar',
+      logoutTitle: 'Keluar dari akun murid ini',
+      eyebrowCount: '30 Soal Block Coding',
+      eyebrowLevel: 'Tingkat SD',
+      heroTitle: 'Kuis Block Coding Minecraft Education',
+      heroDesc: 'Berlatih blok puzzle MakeCode, The Agent, koordinat, perulangan, dan dasar coding! Pilih namamu di daftar kelas di bawah dan uji kemampuanmu dengan petunjuk belajar.',
+      studentDropdownLabel: 'Cari & Pilih Namamu (Daftar Murid)',
+      studentSearchPlaceholder: 'Ketik atau klik untuk memilih namamu...',
+      startQuizBtn: 'Mulai Kuis',
+      readyLabel: '✓ Siap:',
+      continueCheckpoint: 'Lanjutkan Checkpoint',
+      continueFromQ: 'Lanjut dari No. {q}',
+      reQuizWrong: 'Ulangi Soal yang Salah',
+      reQuizWrongShort: 'Ulangi Salah ({count})',
+      reQuizWrongFull: 'Ulangi Soal yang Salah ({count} Soal)',
+      setupErrorMsg: 'Silakan cari dan pilih namamu dari daftar terlebih dahulu!',
+      showcaseTitle: 'BLOK PUZZLE MAKECODE',
+      showcasePressC: '[TEKAN C]',
+      tagVisualBlocks: 'Blok Visual',
+      tagHelpfulHints: 'Ada Petunjuk',
+      tagStreakXp: 'XP Beruntun',
+      feat1Title: 'Blok Kode Ramah Anak',
+      feat1Desc: 'Setiap soal coding memakai blok puzzle MakeCode berwarna-warni—mudah dibaca dan dipahami murid SD.',
+      feat2Title: 'Petunjuk Belajar Bawaan',
+      feat2Desc: 'Bingung dengan suatu blok? Klik <strong>Lihat Petunjuk</strong> untuk bantuan sebelum memilih jawaban.',
+      feat3Title: 'Checkpoint & Ulangi Soal Salah',
+      feat3Desc: 'Progresmu tersimpan otomatis per akun! Ulangi hanya soal yang salah tanpa harus mengulang dari Nomor 1.',
+      restartFromQ1: '↻ Ulang dari No. 1',
+      keyboardTip: 'Pintasan: tombol 1–4 pilih • H petunjuk • Enter lanjut',
+      hintPrefix: 'Petunjuk:',
+      showHintBtn: 'Lihat Petunjuk (H)',
+      hintShownBtn: 'Petunjuk Terbuka',
+      nextQuestionBtn: 'Soal Berikutnya →',
+      viewFinalResults: 'Lihat Hasil Akhir →',
+      goToQuestion: 'Ke Soal Nomor {q} →',
+      glossaryHeading: 'Panduan Blok MakeCode',
+      glossarySub: 'Referensi cepat dan sederhana seputar block coding untuk murid SD Minecraft Education.',
+      resultsHeading: 'Hasil Kuis',
+      resultsSubtitleEmpty: 'Selesaikan kuis 30 soal untuk melihat skormu di sini.',
+      resultsSubtitleNone: 'Pilih namamu di Beranda lalu selesaikan kuis untuk melihat skormu.',
+      resultsSubtitleSummary: 'Murid: {student} • Topik: {topic}',
+      statTotalScore: 'Total Skor',
+      statCorrect: 'Benar',
+      statBestStreak: 'Beruntun Terbaik',
+      statHintsUsed: 'Petunjuk Dipakai',
+      retakeFullBtn: 'Ulangi Kuis Penuh (Dari No. 1)',
+      viewLeaderboardBtn: 'Lihat Papan Skor',
+      logoutSwitchBtn: 'Keluar / Ganti Murid',
+      openGlossaryBtn: 'Buka Panduan Blok',
+      scoreByTopicHeading: 'Skor per Topik',
+      myHistoryHeading: 'Riwayat Percobaanmu',
+      myHistoryNamed: 'Riwayat Percobaan {name}',
+      myHistoryPrivacy: 'Hanya skormu sendiri yang tampil di sini. Nilai seluruh kelas bersifat privat di Mode Admin Guru.',
+      answerReviewHeading: 'Tinjauan Jawaban',
+      answerReviewSub: 'Periksa jawabanmu dan baca penjelasan untuk semua soal.',
+      leaderboardHeading: 'Papan Skor Kelas',
+      leaderboardSub: 'Skor transparan untuk semua murid. 5 besar builder teratas disorot—terus berlatih untuk naik peringkat!',
+      adminLockHeading: 'Mode Admin Guru',
+      adminLockDesc: 'Pilih akun guru dan masukkan kata sandi guru untuk mengatur daftar murid, aturan kuis, dan nilai.',
+      adminPinPlaceholder: 'Masukkan kata sandi',
+      unlockBtn: 'Buka',
+      adminPinError: 'Kata sandi salah untuk guru yang dipilih.',
+      adminDashTitle: 'Dasbor Admin Guru',
+      adminDashDesc: 'Kelola daftar nama murid, akun guru, aturan kuis, dan laporan nilai kelas.',
+      exportCsvBtn: 'Ekspor Nilai (CSV)',
+      lockAdminBtn: 'Kunci Admin',
+      rosterHeading: 'Daftar Murid',
+      resetRosterBtn: 'Reset 15 Bawaan',
+      newStudentPlaceholder: 'Tambah nama lengkap murid baru...',
+      addBtn: 'Tambah',
+      rulesSecurityHeading: 'Aturan Kuis & Keamanan',
+      secPerQTitle: 'Detik per Soal',
+      secPerQDesc: 'Atur waktu kecepatan menjawab per soal untuk murid.',
+      allowHintsTitle: 'Izinkan Petunjuk Murid',
+      allowHintsDesc: 'Tampilkan atau sembunyikan tombol "Lihat Petunjuk" saat kuis.',
+      shuffleOrderTitle: 'Acak Urutan Soal',
+      shuffleOrderDesc: 'Acak urutan soal setiap kali kuis dimulai dari Nomor 1.',
+      changePwLabel: 'Ubah Kata Sandi',
+      newPwPlaceholder: 'Kata sandi baru (4+ huruf)',
+      savePwBtn: 'Simpan Sandi',
+      pwUpdatedMsg: 'Kata sandi diperbarui!',
+      activeTeachersTitle: 'Akun Guru Aktif',
+      studentRecordsHeading: 'Catatan Percobaan Murid',
+      clearAllScoresBtn: 'Hapus Semua Nilai',
+      colStudentName: 'Nama Murid',
+      colScore: 'Skor',
+      colCorrect: 'Benar',
+      colAccuracy: 'Akurasi',
+      colHints: 'Petunjuk',
+      colStreak: 'Beruntun Terbaik',
+      colDate: 'Tanggal',
+      colAction: 'Aksi',
+      siteFooter: 'CraftQuiz Edu • Block Coding Minecraft Education • Edisi SD',
+      a11yTitle: 'Aksesibilitas & Preferensi',
+      contrastTitle: 'Mode Kontras Tinggi (Dark Obsidian)',
+      contrastDesc: 'Latar gelap dengan warna emas kontras tinggi agar nyaman dilihat.',
+      largeTextTitle: 'Ukuran Teks Besar',
+      largeTextDesc: 'Memperbesar teks untuk layar kelas dan kenyamanan membaca.',
+      soundTitle: 'Efek Suara Kuis',
+      soundDesc: 'Suara lembut untuk jawaban benar, salah, dan beruntun.',
+      noAccountFound: 'Tidak ditemukan akun yang cocok dengan "{q}"',
+      groupStudents: 'Murid',
+      groupTeachers: 'Guru (Pratinjau / Demo)',
+      teacherTag: 'Guru',
+      studentNotSelected: 'Murid: Belum dipilih',
+      studentPrefix: 'Murid: {name}',
+      quizModeTimer: 'Mode Kuis • {sec} dtk/soal',
+      reQuizModeTimer: 'Ulangi Checkpoint ({count} Soal Salah) • {sec} dtk/soal',
+      wrongQuestionsCat: 'Soal Salah',
+      cpPausedTitle: 'Checkpoint Tersimpan: Nomor {nextQ} dari {total}',
+      cpPausedDescWrong: '{mode} dijeda • {wrong} soal salah antre untuk diulang',
+      cpPausedDescClean: '{mode} dijeda • Lanjutkan tepat dari tempat terakhir!',
+      cpWrongTitle: 'Checkpoint: {count} Soal Salah Tersimpan',
+      cpWrongDesc: '{mastered}/{total} benar di percobaan pertama — ulangi hanya yang masih salah!',
+      cpClearedTitle: 'Checkpoint Tuntas ({mastered}/{total}) 🎉',
+      cpClearedDesc: 'Semua soal terjawab benar! Klik Mulai Kuis kapan saja untuk latihan lagi.',
+      liveScore: 'Skor: {score} XP',
+      liveStreak: 'Beruntun: {streak}x',
+      liveBest: 'Terbaik: {best} XP',
+      wrongQCounter: 'Soal Salah {idx} dari {total} (Asli #{id})',
+      qCounter: 'Soal {idx} dari {total}',
+      timeUpStatus: 'Waktu bonus kecepatan habis — tetap pilih jawabanmu!',
+      timeUpBadge: '1 kesempatan tersisa',
+      timeUpHintBody: 'Santai saja! Kamu punya 1 jawaban per soal—pakai Lihat Petunjuk di atas jika butuh bantuan.',
+      timeUpNoHintBody: 'Santai saja! Kamu punya 1 kesempatan menjawab soal ini.',
+      lockedCorrectStatus: 'Bagus! Sudah Dijawab Benar!',
+      lockedWrongStatus: 'Kurang Tepat (Terkunci — 1 Jawaban per Soal)',
+      lockedWrongBody: 'Tersimpan di checkpoint Re-Quiz agar kamu bisa berlatih soal ini lagi nanti!',
+      streakAwesome: 'Mantap! {streak}x Beruntun!',
+      greatJobCorrect: 'Hebat! Jawaban Benar!',
+      incorrectSavedReQuiz: 'Kurang Tepat! Tersimpan untuk Diulang.',
+      lockedWrongAnswerHidden: 'Terkunci (1 jawaban per soal). Jawaban benar tetap disembunyikan—kamu bisa mencoba lagi lewat Ulangi Soal yang Salah!',
+      jumpToQ: 'Buka Soal Nomor {num}',
+      rankNone: 'Belum Ada Kuis Selesai',
+      rankChamp: 'Juara Super MakeCode',
+      rankAwesome: 'Arsitek Agent Hebat',
+      rankExplorer: 'Penjelajah Kode Berbakat',
+      rankJunior: 'Builder Blok Pemula',
+      resCpSaved: 'Checkpoint tersimpan untuk {student}: {mastered}/{total} tuntas • {wrong} soal salah tersisa untuk diulang.',
+      resCpAllCleared: '🎉 Checkpoint Tuntas! {student} menjawab semua {total}/{total} soal dengan benar!',
+      resCpWrongCleared: '🎉 Soal Salah Tuntas! {student} sudah menguasai {mastered}/{total} soal sejauh ini.',
+      noAnswerData: 'Belum ada data jawaban.',
+      selectNameHistory: 'Pilih namamu di Beranda untuk melihat riwayat percobaanmu.',
+      noAttemptsYet: 'Belum ada percobaan tercatat untuk akunmu.',
+      attemptNum: 'Percobaan #{num}',
+      noQuestionsAnswered: 'Belum ada soal yang dijawab.',
+      reviewQHead: 'Soal #{id} ({num}) • {cat}',
+      reviewCorrectBadge: '✓ Benar',
+      reviewHintUsed: ' • Pakai Petunjuk',
+      reviewCorrectAns: 'Jawaban Benar:',
+      reviewExplanation: 'Penjelasan:',
+      reviewWrongBadge: '✕ Salah • Tersimpan ke Re-Quiz',
+      reviewYourAns: 'Jawabanmu:',
+      reviewHiddenNote: 'Jawaban benar tetap disembunyikan! Klik <strong>Ulangi Soal yang Salah</strong> di atas untuk mencoba lagi.',
+      lbEmpty: 'Belum ada skor tercatat. Selesaikan kuis agar namamu muncul di papan skor!',
+      lbYouTag: ' (Kamu)',
+      lbFirstTry: 'Percobaan Awal: {acc}% • {date}',
+      adminSignedIn: 'Masuk: {name}',
+      adminStorageCloud: 'Penyimpanan: Cloud Sync (Vercel + Redis)',
+      adminStorageLocal: 'Penyimpanan: Browser Lokal',
+      adminCpTag: '(Checkpoint No.{next}/{total})',
+      adminWrongLeft: '({count} salah tersisa)',
+      adminDone: '(Selesai)',
+      adminPending: '(Belum)',
+      removeBtn: 'Hapus',
+      deleteBtn: 'Hapus',
+      adminNoRecords: 'Belum ada catatan percobaan murid.'
+    }
+  };
+
+  function getLang() {
+    return state.prefs.lang === 'id' ? 'id' : 'en';
+  }
+
+  function t(key, vars = {}) {
+    const dict = UI_TEXT[getLang()] || UI_TEXT.en;
+    let str = Object.prototype.hasOwnProperty.call(dict, key) ? dict[key] : (UI_TEXT.en[key] || key);
+    Object.keys(vars).forEach((k) => {
+      str = str.replace(new RegExp(`\\{${k}\\}`, 'g'), String(vars[k]));
+    });
+    return str;
+  }
+
+  function getCategoryLabel(cat) {
+    if (!cat) return '';
+    if (cat === 'Wrong Questions') return t('wrongQuestionsCat');
+    if (getLang() === 'id' && DATA.idPack && DATA.idPack.categories && DATA.idPack.categories[cat]) {
+      return DATA.idPack.categories[cat];
+    }
+    return cat;
+  }
+
+  function getDifficultyLabel(diff) {
+    if (getLang() === 'id' && DATA.idPack && DATA.idPack.difficulties && DATA.idPack.difficulties[diff]) {
+      return DATA.idPack.difficulties[diff];
+    }
+    return diff;
+  }
+
+  function getQField(q, field) {
+    if (getLang() === 'id' && DATA.idPack && DATA.idPack.questions && DATA.idPack.questions[q.id]) {
+      const val = DATA.idPack.questions[q.id][field];
+      if (val !== undefined) return val;
+    }
+    return q[field];
+  }
+
+  function getDisplayOptions(q) {
+    const opts = getQField(q, 'options') || q.options || [];
+    if (Array.isArray(q.displayOrder) && q.displayOrder.length === opts.length) {
+      return q.displayOrder.map((origIdx) => opts[origIdx]);
+    }
+    return q.displayOptions || opts;
+  }
+
   const el = {
+    langIdBtn: document.getElementById('langIdBtn'),
+    langEnBtn: document.getElementById('langEnBtn'),
     navButtons: document.querySelectorAll('[data-view]'),
     views: {
       home: document.getElementById('view-home'),
@@ -337,11 +754,64 @@
   }
 
   function applyPrefs() {
+    const lang = getLang();
+    state.prefs.lang = lang;
+    document.documentElement.lang = lang;
+    document.title = t('docTitle');
     document.documentElement.classList.toggle('high-contrast', !!state.prefs.highContrast);
     document.documentElement.classList.toggle('large-text', !!state.prefs.largeText);
     el.toggleContrastBtn.setAttribute('aria-checked', String(!!state.prefs.highContrast));
     el.toggleLargeTextBtn.setAttribute('aria-checked', String(!!state.prefs.largeText));
     el.toggleSoundBtn.setAttribute('aria-checked', String(!!state.prefs.sound));
+    if (el.langIdBtn && el.langEnBtn) {
+      el.langIdBtn.classList.toggle('active', lang === 'id');
+      el.langIdBtn.setAttribute('aria-pressed', String(lang === 'id'));
+      el.langEnBtn.classList.toggle('active', lang === 'en');
+      el.langEnBtn.setAttribute('aria-pressed', String(lang === 'en'));
+    }
+  }
+
+  function applyStaticTranslations() {
+    document.querySelectorAll('[data-i18n]').forEach((node) => {
+      const key = node.getAttribute('data-i18n');
+      if (!key) return;
+      if (key === 'feat2Desc' || key === 'reviewHiddenNote') {
+        node.innerHTML = t(key);
+      } else {
+        node.textContent = t(key);
+      }
+    });
+    document.querySelectorAll('[data-i18n-placeholder]').forEach((node) => {
+      const key = node.getAttribute('data-i18n-placeholder');
+      if (key) node.setAttribute('placeholder', t(key));
+    });
+    if (el.navLogoutBtn) {
+      el.navLogoutBtn.title = t('logoutTitle');
+    }
+    el.activeTimerConfigBadge.textContent = state.quizMode === 'wrong'
+      ? t('reQuizModeTimer', { count: state.deck.length, sec: state.adminConfig.secondsPerQuestion })
+      : t('quizModeTimer', { sec: state.adminConfig.secondsPerQuestion });
+  }
+
+  function switchLanguage(lang) {
+    const nextLang = lang === 'id' ? 'id' : 'en';
+    if (state.prefs.lang === nextLang) return;
+    state.prefs.lang = nextLang;
+    applyPrefs();
+    savePrefs();
+    applyStaticTranslations();
+    renderSelectedStudentSession();
+    renderHomeCheckpointCard();
+    renderStudentDropdown(el.studentSearchInput.disabled ? '' : (el.studentSearchInput.value === state.selectedStudent ? '' : el.studentSearchInput.value));
+    renderGlossary();
+    renderTopicPills();
+    updateStatsHeader();
+    if (state.deck.length > 0 && state.currentIndex < state.deck.length) {
+      updateQuizQuestionCopyInPlace();
+    }
+    if (state.view === 'results') renderResultsView();
+    if (state.view === 'leaderboard') renderLeaderboardView();
+    if (state.view === 'admin') renderAdminView();
   }
 
   function getLeaderboard() {
@@ -446,7 +916,7 @@
     if (state.filteredRoster.length === 0) {
       const empty = document.createElement('div');
       empty.className = 'combobox-empty';
-      empty.textContent = 'No account found matching "' + filterText + '"';
+      empty.textContent = t('noAccountFound', { q: filterText });
       el.studentDropdownMenu.appendChild(empty);
       return;
     }
@@ -478,7 +948,7 @@
         if (isTeacher) {
           const badge = document.createElement('span');
           badge.className = 'teacher-tag';
-          badge.textContent = 'Teacher';
+          badge.textContent = t('teacherTag');
           rightWrap.appendChild(badge);
         }
         if (name === state.selectedStudent) {
@@ -496,8 +966,8 @@
       });
     };
 
-    appendGroup('Students', matchedStudents, false);
-    appendGroup('Teachers (Preview / Demo)', matchedTeachers, true);
+    appendGroup(t('groupStudents'), matchedStudents, false);
+    appendGroup(t('groupTeachers'), matchedTeachers, true);
   }
 
   function openDropdown() {
@@ -556,22 +1026,24 @@
     if (hasPaused) {
       const nextQ = cp.inProgress.resumeIndex + 1;
       const totalDeck = cp.inProgress.deckIds.length;
-      const modeText = cp.inProgress.mode === 'wrong' ? 'Wrong-Questions Re-Quiz' : `${cp.inProgress.category || 'All'} Quiz`;
-      el.homeCheckpointTitle.textContent = `Checkpoint Saved: Question ${nextQ} of ${totalDeck}`;
+      const modeText = cp.inProgress.mode === 'wrong'
+        ? t('reQuizWrong')
+        : `${getCategoryLabel(cp.inProgress.category || 'All')}`;
+      el.homeCheckpointTitle.textContent = t('cpPausedTitle', { nextQ, total: totalDeck });
       el.homeCheckpointDesc.textContent = wrongCount > 0
-        ? `${modeText} paused • ${wrongCount} missed question(s) queued to retry`
-        : `${modeText} paused • Pick up right where you left off!`;
-      el.homeResumeCheckpointBtn.textContent = `Continue from Q${nextQ}`;
+        ? t('cpPausedDescWrong', { mode: modeText, wrong: wrongCount })
+        : t('cpPausedDescClean', { mode: modeText });
+      el.homeResumeCheckpointBtn.textContent = t('continueFromQ', { q: nextQ });
       if (wrongCount > 0) {
-        el.homeRetryWrongBtn.textContent = `Re-Quiz Wrong (${wrongCount})`;
+        el.homeRetryWrongBtn.textContent = t('reQuizWrongShort', { count: wrongCount });
       }
     } else if (wrongCount > 0) {
-      el.homeCheckpointTitle.textContent = `Checkpoint: ${wrongCount} Wrong Question${wrongCount === 1 ? '' : 's'} Saved`;
-      el.homeCheckpointDesc.textContent = `${masteredCount}/${totalBank} mastered on first try — re-quiz only what you missed!`;
-      el.homeRetryWrongBtn.textContent = `Re-Quiz Wrong Questions (${wrongCount} Qs)`;
+      el.homeCheckpointTitle.textContent = t('cpWrongTitle', { count: wrongCount });
+      el.homeCheckpointDesc.textContent = t('cpWrongDesc', { mastered: masteredCount, total: totalBank });
+      el.homeRetryWrongBtn.textContent = t('reQuizWrongFull', { count: wrongCount });
     } else {
-      el.homeCheckpointTitle.textContent = `Checkpoint Cleared (${masteredCount}/${totalBank}) 🎉`;
-      el.homeCheckpointDesc.textContent = 'Every question solved on the first try! Click Start Quiz anytime to practice again.';
+      el.homeCheckpointTitle.textContent = t('cpClearedTitle', { mastered: masteredCount, total: totalBank });
+      el.homeCheckpointDesc.textContent = t('cpClearedDesc');
     }
   }
 
@@ -585,11 +1057,11 @@
     if (hasStudent) {
       el.selectedStudentNameLabel.textContent = state.selectedStudent;
       el.navStudentNameLabel.textContent = state.selectedStudent;
-      el.activeStudentBadge.textContent = `Student: ${state.selectedStudent}`;
+      el.activeStudentBadge.textContent = t('studentPrefix', { name: state.selectedStudent });
     } else {
       el.selectedStudentNameLabel.textContent = '';
       el.navStudentNameLabel.textContent = '';
-      el.activeStudentBadge.textContent = 'Student: Not selected';
+      el.activeStudentBadge.textContent = t('studentNotSelected');
     }
   }
 
@@ -666,15 +1138,13 @@
 
   // Quiz Session Setup (Always starts from Question 1!)
   function prepareQuestionEntry(rawQ) {
-    const tagged = rawQ.options.map((text, idx) => ({
-      text,
-      isTrue: idx === rawQ.correctIndex
-    }));
-    const ordered = state.adminConfig.shuffleQuestions ? shuffleArray(tagged) : tagged;
+    const indices = rawQ.options.map((_, idx) => idx);
+    const orderedIndices = state.adminConfig.shuffleQuestions ? shuffleArray(indices) : indices;
     return {
       ...rawQ,
-      displayOptions: ordered.map((item) => item.text),
-      displayCorrectIndex: ordered.findIndex((item) => item.isTrue)
+      displayOrder: orderedIndices,
+      displayOptions: orderedIndices.map((idx) => rawQ.options[idx]),
+      displayCorrectIndex: orderedIndices.indexOf(rawQ.correctIndex)
     };
   }
 
@@ -761,8 +1231,8 @@
     renderSelectedStudentSession();
     renderHomeCheckpointCard();
 
-    el.activeStudentBadge.textContent = `Student: ${state.selectedStudent}`;
-    el.activeTimerConfigBadge.textContent = `Quiz Mode • ${state.adminConfig.secondsPerQuestion}s/question`;
+    el.activeStudentBadge.textContent = t('studentPrefix', { name: state.selectedStudent });
+    el.activeTimerConfigBadge.textContent = t('quizModeTimer', { sec: state.adminConfig.secondsPerQuestion });
     updateStatsHeader();
     renderTopicPills();
     switchView('quiz');
@@ -812,8 +1282,8 @@
     renderSelectedStudentSession();
     renderHomeCheckpointCard();
 
-    el.activeStudentBadge.textContent = `Student: ${state.selectedStudent}`;
-    el.activeTimerConfigBadge.textContent = `Checkpoint Re-Quiz (${state.deck.length} Wrong Qs) • ${state.adminConfig.secondsPerQuestion}s/question`;
+    el.activeStudentBadge.textContent = t('studentPrefix', { name: state.selectedStudent });
+    el.activeTimerConfigBadge.textContent = t('reQuizModeTimer', { count: state.deck.length, sec: state.adminConfig.secondsPerQuestion });
     updateStatsHeader();
     renderTopicPills();
     switchView('quiz');
@@ -878,10 +1348,10 @@
     state.currentQuestionTriedIndices = new Set();
     state.currentHintRevealed = false;
 
-    el.activeStudentBadge.textContent = `Student: ${state.selectedStudent}`;
+    el.activeStudentBadge.textContent = t('studentPrefix', { name: state.selectedStudent });
     el.activeTimerConfigBadge.textContent = state.quizMode === 'wrong'
-      ? `Checkpoint Re-Quiz (${state.deck.length} Wrong Qs) • ${state.adminConfig.secondsPerQuestion}s/question`
-      : `Quiz Mode • ${state.adminConfig.secondsPerQuestion}s/question`;
+      ? t('reQuizModeTimer', { count: state.deck.length, sec: state.adminConfig.secondsPerQuestion })
+      : t('quizModeTimer', { sec: state.adminConfig.secondsPerQuestion });
     updateStatsHeader();
     renderTopicPills();
 
@@ -895,9 +1365,9 @@
   }
 
   function updateStatsHeader() {
-    el.liveScorePill.textContent = `Score: ${state.score} XP`;
-    el.liveStreakPill.textContent = `Streak: ${state.streak}x`;
-    el.liveRecordPill.textContent = `Best: ${Math.max(getRecord(), state.score)} XP`;
+    el.liveScorePill.textContent = t('liveScore', { score: state.score });
+    el.liveStreakPill.textContent = t('liveStreak', { streak: state.streak });
+    el.liveRecordPill.textContent = t('liveBest', { best: Math.max(getRecord(), state.score) });
   }
 
   function renderTopicPills() {
@@ -910,7 +1380,7 @@
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'topic-pill' + (state.category === cat ? ' pill-active' : '');
-      btn.textContent = `${cat} (${count})`;
+      btn.textContent = `${getCategoryLabel(cat)} (${count})`;
       btn.addEventListener('click', () => {
         startQuizFromBeginning(cat);
       });
@@ -942,11 +1412,11 @@
         // Speed bonus ends, but student still keeps their 1 allowed attempt on this question!
         if (!state.answeredCurrent) {
           el.explanationBox.className = 'explanation-box is-wrong';
-          el.feedbackStatus.textContent = "Time's up for speed bonus — pick your answer!";
-          el.xpToast.textContent = '1 attempt left';
+          el.feedbackStatus.textContent = t('timeUpStatus');
+          el.xpToast.textContent = t('timeUpBadge');
           el.explanationText.textContent = state.adminConfig.allowHints && !state.currentHintRevealed
-            ? 'No rush! You have 1 answer per question—use Show Hint above if you need a clue.'
-            : 'Take your time! You have 1 answer for this question.';
+            ? t('timeUpHintBody')
+            : t('timeUpNoHintBody');
           el.nextQuestionBtn.style.display = 'none';
           el.feedbackPanel.classList.add('visible');
         }
@@ -992,13 +1462,13 @@
 
   function getNextButtonLabel() {
     if (getAnsweredEntries().length >= state.deck.length) {
-      return 'View Final Results →';
+      return t('viewFinalResults');
     }
     if (state.currentIndex === state.deck.length - 1) {
       const nextOpen = getNextUnansweredIndex(state.currentIndex);
-      if (nextOpen >= 0) return `Go to Question ${nextOpen + 1} →`;
+      if (nextOpen >= 0) return t('goToQuestion', { q: nextOpen + 1 });
     }
-    return 'Next Question →';
+    return t('nextQuestionBtn');
   }
 
   function jumpToQuestion(targetIndex) {
@@ -1006,6 +1476,59 @@
     stopTimer();
     state.currentIndex = targetIndex;
     renderCurrentQuestion();
+  }
+
+  function updateQuizQuestionCopyInPlace() {
+    const q = state.deck[state.currentIndex];
+    if (!q) return;
+    const existingAns = state.answers[state.currentIndex];
+
+    el.questionCounter.textContent = state.quizMode === 'wrong'
+      ? t('wrongQCounter', { idx: state.currentIndex + 1, total: state.deck.length, id: q.id })
+      : t('qCounter', { idx: state.currentIndex + 1, total: state.deck.length });
+    el.categoryBadge.textContent = getCategoryLabel(q.category);
+    el.questionTypeTag.textContent = getQField(q, 'typeLabel');
+    el.questionText.textContent = getQField(q, 'question');
+    el.difficultyBadge.textContent = getDifficultyLabel(q.difficulty);
+
+    el.hintText.textContent = getQField(q, 'hint');
+    if (state.adminConfig.allowHints) {
+      el.hintBtnLabel.textContent = state.currentHintRevealed || (existingAns && existingAns.usedHint)
+        ? t('hintShownBtn')
+        : t('showHintBtn');
+    }
+
+    const opts = getDisplayOptions(q);
+    el.optionsGrid.querySelectorAll('.option-btn').forEach((btn, idx) => {
+      const lbl = btn.querySelector('.option-label');
+      if (lbl && opts[idx] !== undefined) {
+        lbl.textContent = opts[idx];
+      }
+    });
+
+    el.nextQuestionBtn.textContent = getNextButtonLabel();
+
+    if (existingAns) {
+      if (existingAns.isCorrect) {
+        el.feedbackStatus.textContent = t('lockedCorrectStatus');
+        el.explanationText.textContent = getQField(q, 'explanation');
+      } else {
+        el.feedbackStatus.textContent = t('lockedWrongStatus');
+        el.explanationText.textContent = t('lockedWrongBody');
+      }
+    } else if (!state.answeredCurrent && state.secondsLeft <= 0 && el.feedbackPanel.classList.contains('visible')) {
+      el.feedbackStatus.textContent = t('timeUpStatus');
+      el.xpToast.textContent = t('timeUpBadge');
+      el.explanationText.textContent = state.adminConfig.allowHints && !state.currentHintRevealed
+        ? t('timeUpHintBody')
+        : t('timeUpNoHintBody');
+    }
+
+    el.questionDots.querySelectorAll('.q-dot').forEach((dot, idx) => {
+      const lbl = t('jumpToQ', { num: idx + 1 });
+      dot.title = lbl;
+      dot.setAttribute('aria-label', lbl);
+    });
   }
 
   function renderCurrentQuestion() {
@@ -1019,13 +1542,13 @@
     state.currentHintRevealed = existingAns ? !!existingAns.usedHint : false;
 
     el.questionCounter.textContent = state.quizMode === 'wrong'
-      ? `Wrong Q ${state.currentIndex + 1} of ${state.deck.length} (Original #${q.id})`
-      : `Question ${state.currentIndex + 1} of ${state.deck.length}`;
-    el.categoryBadge.textContent = q.category;
-    el.questionTypeTag.textContent = q.typeLabel;
-    el.questionText.textContent = q.question;
+      ? t('wrongQCounter', { idx: state.currentIndex + 1, total: state.deck.length, id: q.id })
+      : t('qCounter', { idx: state.currentIndex + 1, total: state.deck.length });
+    el.categoryBadge.textContent = getCategoryLabel(q.category);
+    el.questionTypeTag.textContent = getQField(q, 'typeLabel');
+    el.questionText.textContent = getQField(q, 'question');
 
-    el.difficultyBadge.textContent = q.difficulty;
+    el.difficultyBadge.textContent = getDifficultyLabel(q.difficulty);
     el.difficultyBadge.className = 'diff-badge ' + (
       q.difficulty === 'Easy' ? 'diff-dasar' : 'diff-menengah'
     );
@@ -1041,18 +1564,18 @@
 
     // Hint UI (respects Admin setting; stays locked if already answered)
     el.hintBox.classList.toggle('visible', Boolean(existingAns && existingAns.usedHint));
-    el.hintText.textContent = q.hint;
+    el.hintText.textContent = getQField(q, 'hint');
     if (state.adminConfig.allowHints) {
       el.hintRow.style.display = 'flex';
       el.revealHintBtn.disabled = Boolean(existingAns);
-      el.hintBtnLabel.textContent = existingAns && existingAns.usedHint ? 'Hint Shown' : 'Show Hint (H)';
+      el.hintBtnLabel.textContent = existingAns && existingAns.usedHint ? t('hintShownBtn') : t('showHintBtn');
     } else {
       el.hintRow.style.display = 'none';
     }
 
     // Answer Options (2x2) — 1 answer allowed per question
     el.optionsGrid.innerHTML = '';
-    q.displayOptions.forEach((optText, idx) => {
+    getDisplayOptions(q).forEach((optText, idx) => {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'option-btn';
@@ -1090,14 +1613,14 @@
       el.nextQuestionBtn.style.display = 'inline-flex';
       if (existingAns.isCorrect) {
         el.explanationBox.className = 'explanation-box is-correct';
-        el.feedbackStatus.textContent = 'Great Job! Already Answered Correctly!';
+        el.feedbackStatus.textContent = t('lockedCorrectStatus');
         el.xpToast.textContent = `+${existingAns.earnedXp || 0} XP`;
-        el.explanationText.textContent = q.explanation;
+        el.explanationText.textContent = getQField(q, 'explanation');
       } else {
         el.explanationBox.className = 'explanation-box is-wrong';
-        el.feedbackStatus.textContent = 'Incorrect (Locked — 1 Answer per Question)';
+        el.feedbackStatus.textContent = t('lockedWrongStatus');
         el.xpToast.textContent = '+0 XP';
-        el.explanationText.textContent = 'Saved to your Re-Quiz checkpoint so you can practice this question again later!';
+        el.explanationText.textContent = t('lockedWrongBody');
       }
     } else {
       el.feedbackPanel.classList.remove('visible');
@@ -1113,7 +1636,7 @@
     state.hintsUsedCount += 1;
     el.hintBox.classList.add('visible');
     el.revealHintBtn.disabled = true;
-    el.hintBtnLabel.textContent = 'Hint Shown';
+    el.hintBtnLabel.textContent = t('hintShownBtn');
     playTone('hint');
   }
 
@@ -1193,15 +1716,15 @@
     if (isCorrect) {
       el.explanationBox.className = 'explanation-box is-correct';
       el.feedbackStatus.textContent = state.streak >= 3
-        ? `Awesome! ${state.streak}x Streak!`
-        : 'Great Job! Correct!';
+        ? t('streakAwesome', { streak: state.streak })
+        : t('greatJobCorrect');
       el.xpToast.textContent = `+${earnedXp} XP`;
-      el.explanationText.textContent = q.explanation;
+      el.explanationText.textContent = getQField(q, 'explanation');
     } else {
       el.explanationBox.className = 'explanation-box is-wrong';
-      el.feedbackStatus.textContent = 'Incorrect! Saved for Re-Quiz.';
+      el.feedbackStatus.textContent = t('incorrectSavedReQuiz');
       el.xpToast.textContent = '+0 XP';
-      el.explanationText.textContent = 'Locked (1 answer per question). The right answer stays hidden—you can practice this question again via Re-Quiz Wrong Questions!';
+      el.explanationText.textContent = t('lockedWrongAnswerHidden');
     }
 
     el.nextQuestionBtn.textContent = getNextButtonLabel();
@@ -1291,8 +1814,9 @@
       dot.type = 'button';
       dot.className = 'q-dot';
       dot.textContent = String(idx + 1);
-      dot.title = `Jump to Question ${idx + 1}`;
-      dot.setAttribute('aria-label', `Jump to Question ${idx + 1}`);
+      const lbl = t('jumpToQ', { num: idx + 1 });
+      dot.title = lbl;
+      dot.setAttribute('aria-label', lbl);
       const ans = state.answers[idx];
       if (ans) {
         dot.classList.add(ans.isCorrect ? 'dot-correct' : 'dot-wrong');
@@ -1307,7 +1831,12 @@
 
   function renderGlossary() {
     el.glossaryGrid.innerHTML = '';
-    DATA.glossary.forEach((item) => {
+    const translatedList = getLang() === 'id' && DATA.idPack && Array.isArray(DATA.idPack.glossary)
+      ? DATA.idPack.glossary
+      : null;
+
+    DATA.glossary.forEach((rawItem, idx) => {
+      const item = (translatedList && translatedList[idx]) ? translatedList[idx] : rawItem;
       const card = document.createElement('article');
       card.className = 'card glossary-card';
 
@@ -1331,10 +1860,10 @@
   }
 
   function getRankTitle(accuracy) {
-    if (accuracy >= 90) return 'Super MakeCode Champion';
-    if (accuracy >= 75) return 'Awesome Agent Builder';
-    if (accuracy >= 55) return 'Rising Code Explorer';
-    return 'Junior Block Builder';
+    if (accuracy >= 90) return t('rankChamp');
+    if (accuracy >= 75) return t('rankAwesome');
+    if (accuracy >= 55) return t('rankExplorer');
+    return t('rankJunior');
   }
 
   function renderResultsView() {
@@ -1343,10 +1872,10 @@
     const correctCount = answered.filter((a) => a.isCorrect).length;
     const accuracy = total > 0 ? Math.round((correctCount / total) * 100) : 0;
 
-    el.rankBadge.textContent = total > 0 ? getRankTitle(accuracy) : 'No Quiz Finished Yet';
+    el.rankBadge.textContent = total > 0 ? getRankTitle(accuracy) : t('rankNone');
     el.resultsSubtitle.textContent = total > 0
-      ? `Student: ${state.selectedStudent} • Topic: ${state.category}`
-      : 'Pick your name on Home and complete the quiz to view your score.';
+      ? t('resultsSubtitleSummary', { student: state.selectedStudent, topic: getCategoryLabel(state.category) })
+      : t('resultsSubtitleNone');
 
     el.resScore.textContent = `${state.score} XP`;
     el.resAccuracy.textContent = `${accuracy}%`;
@@ -1363,16 +1892,21 @@
     if (cp && wrongCount > 0) {
       el.resultsCheckpointBanner.style.display = 'block';
       el.resultsCheckpointBanner.classList.remove('is-cleared');
-      el.resultsCheckpointText.textContent = `Checkpoint saved for ${state.selectedStudent}: ${masteredCount}/${totalBank} cleared • ${wrongCount} wrong question${wrongCount === 1 ? '' : 's'} left to re-quiz.`;
+      el.resultsCheckpointText.textContent = t('resCpSaved', {
+        student: state.selectedStudent,
+        mastered: masteredCount,
+        total: totalBank,
+        wrong: wrongCount
+      });
       el.retryWrongBtn.style.display = 'inline-flex';
-      el.retryWrongBtn.textContent = `Re-Quiz Wrong Questions (${wrongCount} Qs)`;
+      el.retryWrongBtn.textContent = t('reQuizWrongFull', { count: wrongCount });
       el.playAgainBtn.className = 'btn-secondary';
     } else if (cp && wrongCount === 0 && (masteredCount >= totalBank || (state.quizMode === 'wrong' && total > 0))) {
       el.resultsCheckpointBanner.style.display = 'block';
       el.resultsCheckpointBanner.classList.add('is-cleared');
       el.resultsCheckpointText.textContent = masteredCount >= totalBank
-        ? `🎉 Checkpoint Cleared! ${state.selectedStudent} answered all ${totalBank}/${totalBank} questions on the first try!`
-        : `🎉 Wrong Questions Cleared! ${state.selectedStudent} mastered ${masteredCount}/${totalBank} questions so far.`;
+        ? t('resCpAllCleared', { student: state.selectedStudent, total: totalBank })
+        : t('resCpWrongCleared', { student: state.selectedStudent, mastered: masteredCount, total: totalBank });
       el.retryWrongBtn.style.display = 'none';
       el.playAgainBtn.className = 'btn-primary';
     } else {
@@ -1385,7 +1919,7 @@
     el.categoryBreakdown.innerHTML = '';
     const cats = DATA.categories.filter((c) => c !== 'All');
     if (total === 0) {
-      el.categoryBreakdown.innerHTML = '<p style="font-size:0.86rem; color: var(--ink-muted); margin:0;">No answer data yet.</p>';
+      el.categoryBreakdown.innerHTML = `<p style="font-size:0.86rem; color: var(--ink-muted); margin:0;">${escapeHtml(t('noAnswerData'))}</p>`;
     } else {
       cats.forEach((cat) => {
         const items = answered.filter((a) => a.question.category === cat);
@@ -1397,7 +1931,7 @@
         row.className = 'cat-bar-row';
         row.innerHTML = `
           <div class="cat-bar-label">
-            <span>${escapeHtml(cat)}</span>
+            <span>${escapeHtml(getCategoryLabel(cat))}</span>
             <span>${ok}/${items.length} (${pct}%)</span>
           </div>
           <div class="progress-track" style="margin-bottom:0; height:7px;">
@@ -1411,19 +1945,19 @@
     // Private Per-Account Attempt History (Students only see their own attempts!)
     const mine = getAttemptsForStudent(state.selectedStudent);
     el.myHistoryTitle.textContent = state.selectedStudent
-      ? `${state.selectedStudent}'s Attempt History`
-      : 'Your Attempt History';
+      ? t('myHistoryNamed', { name: state.selectedStudent })
+      : t('myHistoryHeading');
     el.myHistoryList.innerHTML = '';
     if (!state.selectedStudent) {
-      el.myHistoryList.innerHTML = '<li class="lb-item" style="color: var(--ink-muted);">Select your name on Home to view your personal attempt history.</li>';
+      el.myHistoryList.innerHTML = `<li class="lb-item" style="color: var(--ink-muted);">${escapeHtml(t('selectNameHistory'))}</li>`;
     } else if (mine.length === 0) {
-      el.myHistoryList.innerHTML = '<li class="lb-item" style="color: var(--ink-muted);">No attempts recorded for your account yet.</li>';
+      el.myHistoryList.innerHTML = `<li class="lb-item" style="color: var(--ink-muted);">${escapeHtml(t('noAttemptsYet'))}</li>`;
     } else {
       mine.slice(0, 10).forEach((entry, idx) => {
         const li = document.createElement('li');
         li.className = 'lb-item';
         li.innerHTML = `
-          <span><span class="lb-rank">Attempt #${mine.length - idx}</span><strong>${entry.correctCount ?? '-'}/${entry.total ?? '-'}</strong> <small style="color:var(--ink-muted)">(${entry.accuracy}% • ${escapeHtml(entry.date)})</small></span>
+          <span><span class="lb-rank">${escapeHtml(t('attemptNum', { num: mine.length - idx }))}</span><strong>${entry.correctCount ?? '-'}/${entry.total ?? '-'}</strong> <small style="color:var(--ink-muted)">(${entry.accuracy}% • ${escapeHtml(entry.date)})</small></span>
           <strong style="color:var(--accent-amber);">${entry.score} XP</strong>
         `;
         el.myHistoryList.appendChild(li);
@@ -1433,44 +1967,45 @@
     // Answer Review List (keep right answers hidden for wrong items so students practice via Re-Quiz!)
     el.reviewList.innerHTML = '';
     if (total === 0) {
-      el.reviewList.innerHTML = '<div class="card review-item" style="color:var(--ink-muted); font-size:0.88rem;">No questions answered yet.</div>';
+      el.reviewList.innerHTML = `<div class="card review-item" style="color:var(--ink-muted); font-size:0.88rem;">${escapeHtml(t('noQuestionsAnswered'))}</div>`;
     } else {
       answered.forEach((ans, idx) => {
         const card = document.createElement('div');
         card.className = 'card review-item';
         const q = ans.question;
-        const chosenOpt = `${LETTERS[ans.chosenIndex]}. ${q.displayOptions[ans.chosenIndex]}`;
-        const rightOpt = `${LETTERS[q.displayCorrectIndex]}. ${q.displayOptions[q.displayCorrectIndex]}`;
+        const opts = getDisplayOptions(q);
+        const chosenOpt = `${LETTERS[ans.chosenIndex]}. ${opts[ans.chosenIndex]}`;
+        const rightOpt = `${LETTERS[q.displayCorrectIndex]}. ${opts[q.displayCorrectIndex]}`;
 
         card.innerHTML = ans.isCorrect
           ? `
             <div class="review-item-head">
-              <span>Question #${q.id} (${idx + 1}) • ${escapeHtml(q.category)}</span>
+              <span>${escapeHtml(t('reviewQHead', { id: q.id, num: idx + 1, cat: getCategoryLabel(q.category) }))}</span>
               <span style="color:var(--status-emerald);">
-                ✓ Correct${ans.usedHint ? ' • Hint Used' : ''}
+                ${escapeHtml(t('reviewCorrectBadge'))}${ans.usedHint ? escapeHtml(t('reviewHintUsed')) : ''}
               </span>
             </div>
-            <p style="margin:0 0 0.45rem; font-weight:700; font-size:0.93rem;">${escapeHtml(q.question)}</p>
+            <p style="margin:0 0 0.45rem; font-weight:700; font-size:0.93rem;">${escapeHtml(getQField(q, 'question'))}</p>
             <p style="margin:0 0 0.25rem; font-size:0.83rem; color:var(--status-emerald);">
-              Correct Answer: <strong>${escapeHtml(rightOpt)}</strong>
+              ${escapeHtml(t('reviewCorrectAns'))} <strong>${escapeHtml(rightOpt)}</strong>
             </p>
             <p style="margin:0.4rem 0 0; font-size:0.82rem; color:var(--ink-secondary); background:var(--bg-cream); padding:0.55rem 0.75rem; border-radius:8px; border:1px solid var(--border-warm);">
-              <strong>Explanation:</strong> ${escapeHtml(q.explanation)}
+              <strong>${escapeHtml(t('reviewExplanation'))}</strong> ${escapeHtml(getQField(q, 'explanation'))}
             </p>
           `
           : `
             <div class="review-item-head">
-              <span>Question #${q.id} (${idx + 1}) • ${escapeHtml(q.category)}</span>
+              <span>${escapeHtml(t('reviewQHead', { id: q.id, num: idx + 1, cat: getCategoryLabel(q.category) }))}</span>
               <span style="color:var(--status-rose);">
-                ✕ Incorrect • Saved to Re-Quiz${ans.usedHint ? ' • Hint Used' : ''}
+                ${escapeHtml(t('reviewWrongBadge'))}${ans.usedHint ? escapeHtml(t('reviewHintUsed')) : ''}
               </span>
             </div>
-            <p style="margin:0 0 0.45rem; font-weight:700; font-size:0.93rem;">${escapeHtml(q.question)}</p>
+            <p style="margin:0 0 0.45rem; font-weight:700; font-size:0.93rem;">${escapeHtml(getQField(q, 'question'))}</p>
             <p style="margin:0 0 0.25rem; font-size:0.83rem; color:var(--status-rose);">
-              Your Answer: <strong>${escapeHtml(chosenOpt)}</strong>
+              ${escapeHtml(t('reviewYourAns'))} <strong>${escapeHtml(chosenOpt)}</strong>
             </p>
             <p style="margin:0.4rem 0 0; font-size:0.82rem; color:var(--accent-amber); background:var(--accent-amber-soft); padding:0.55rem 0.75rem; border-radius:8px; border:1px solid var(--accent-amber-border);">
-              Answer stays hidden! Click <strong>Re-Quiz Wrong Questions</strong> above to try this question again.
+              ${t('reviewHiddenNote')}
             </p>
           `;
         el.reviewList.appendChild(card);
@@ -1502,7 +2037,7 @@
     el.transparentLeaderboardList.innerHTML = '';
     if (ranked.length === 0) {
       el.transparentLeaderboardList.innerHTML =
-        '<li class="lb-row-plain" style="justify-content:center; color:var(--ink-muted);">No scores recorded yet. Finish a quiz to appear on the leaderboard!</li>';
+        `<li class="lb-row-plain" style="justify-content:center; color:var(--ink-muted);">${escapeHtml(t('lbEmpty'))}</li>`;
       return;
     }
 
@@ -1517,8 +2052,8 @@
           <div style="display:flex; align-items:center; gap:0.75rem; min-width:0;">
             <span class="lb-top-badge">${medals[idx]}</span>
             <div style="min-width:0;">
-              <div class="lb-top-name">${escapeHtml(entry.name)}${isMe ? ' (You)' : ''}</div>
-              <div class="lb-top-meta">First-Try: ${entry.accuracy}% • ${escapeHtml(entry.date || '')}</div>
+              <div class="lb-top-name">${escapeHtml(entry.name)}${isMe ? escapeHtml(t('lbYouTag')) : ''}</div>
+              <div class="lb-top-meta">${escapeHtml(t('lbFirstTry', { acc: entry.accuracy, date: entry.date || '' }))}</div>
             </div>
           </div>
           <span class="lb-top-score">${entry.score} XP</span>
@@ -1526,7 +2061,7 @@
       } else {
         li.className = 'lb-row-plain';
         li.innerHTML = `
-          <span><span class="lb-plain-rank">#${idx + 1}</span> ${escapeHtml(entry.name)}${isMe ? ' (You)' : ''} <small style="color:var(--ink-muted);">(${entry.accuracy}%)</small></span>
+          <span><span class="lb-plain-rank">#${idx + 1}</span> ${escapeHtml(entry.name)}${isMe ? escapeHtml(t('lbYouTag')) : ''} <small style="color:var(--ink-muted);">(${entry.accuracy}%)</small></span>
           <span class="lb-plain-score">${entry.score} XP</span>
         `;
       }
@@ -1562,17 +2097,17 @@
 
     const teacher = getActiveTeacher();
     if (teacher) {
-      el.adminSignedInBadge.textContent = `Signed in: ${teacher.name}`;
+      el.adminSignedInBadge.textContent = t('adminSignedIn', { name: teacher.name });
       el.pinOwnerLabel.textContent = teacher.name;
     }
 
     if (state.cloudEnabled) {
-      el.adminSyncStatusBadge.textContent = 'Storage: Cloud Sync (Vercel + Redis)';
+      el.adminSyncStatusBadge.textContent = t('adminStorageCloud');
       el.adminSyncStatusBadge.style.backgroundColor = 'var(--status-emerald-bg)';
       el.adminSyncStatusBadge.style.color = 'var(--status-emerald)';
       el.adminSyncStatusBadge.style.borderColor = 'var(--status-emerald-border)';
     } else {
-      el.adminSyncStatusBadge.textContent = 'Storage: Local Browser';
+      el.adminSyncStatusBadge.textContent = t('adminStorageLocal');
       el.adminSyncStatusBadge.style.backgroundColor = 'var(--accent-amber-soft)';
       el.adminSyncStatusBadge.style.color = 'var(--accent-amber)';
       el.adminSyncStatusBadge.style.borderColor = 'rgba(180,83,9,0.25)';
@@ -1616,20 +2151,20 @@
       );
       let statusBadgeHtml = '';
       if (hasPaused) {
-        statusBadgeHtml = `<span style="color:var(--accent-amber); font-size:0.74rem; font-weight:700;">(Checkpoint Q${cp.inProgress.resumeIndex + 1}/${cp.inProgress.deckIds.length})</span>`;
+        statusBadgeHtml = `<span style="color:var(--accent-amber); font-size:0.74rem; font-weight:700;">${escapeHtml(t('adminCpTag', { next: cp.inProgress.resumeIndex + 1, total: cp.inProgress.deckIds.length }))}</span>`;
       } else if (cp.missedIds.length > 0) {
-        statusBadgeHtml = `<span style="color:var(--accent-amber); font-size:0.74rem; font-weight:700;">(${cp.missedIds.length} wrong left)</span>`;
+        statusBadgeHtml = `<span style="color:var(--accent-amber); font-size:0.74rem; font-weight:700;">${escapeHtml(t('adminWrongLeft', { count: cp.missedIds.length }))}</span>`;
       } else if (done || cp.masteredIds.length >= DATA.questions.length) {
-        statusBadgeHtml = '<span style="color:var(--status-emerald); font-size:0.74rem; font-weight:700;">(Done)</span>';
+        statusBadgeHtml = `<span style="color:var(--status-emerald); font-size:0.74rem; font-weight:700;">${escapeHtml(t('adminDone'))}</span>`;
       } else {
-        statusBadgeHtml = '<span style="color:var(--ink-muted); font-size:0.74rem;">(Pending)</span>';
+        statusBadgeHtml = `<span style="color:var(--ink-muted); font-size:0.74rem;">${escapeHtml(t('adminPending'))}</span>`;
       }
       left.innerHTML = `<strong>${idx + 1}.</strong> ${escapeHtml(name)} ${statusBadgeHtml}`;
 
       const delBtn = document.createElement('button');
       delBtn.type = 'button';
       delBtn.className = 'danger-pill';
-      delBtn.textContent = 'Remove';
+      delBtn.textContent = t('removeBtn');
       delBtn.addEventListener('click', async () => {
         state.roster.splice(idx, 1);
         if (state.selectedStudent === name) {
@@ -1654,7 +2189,7 @@
     // Scores Table
     el.adminScoresTbody.innerHTML = '';
     if (records.length === 0) {
-      el.adminScoresTbody.innerHTML = '<tr><td colspan="9" style="text-align:center; color:var(--ink-muted);">No student attempts recorded yet.</td></tr>';
+      el.adminScoresTbody.innerHTML = `<tr><td colspan="9" style="text-align:center; color:var(--ink-muted);">${escapeHtml(t('adminNoRecords'))}</td></tr>`;
     } else {
       records.forEach((rec, idx) => {
         const tr = document.createElement('tr');
@@ -1673,7 +2208,7 @@
         const delRowBtn = document.createElement('button');
         delRowBtn.type = 'button';
         delRowBtn.className = 'danger-pill';
-        delRowBtn.textContent = 'Delete';
+        delRowBtn.textContent = t('deleteBtn');
         delRowBtn.addEventListener('click', async () => {
           if (state.cloudEnabled) {
             const res = await sendAdminCloudAction('deleteAttempt', { id: rec.id, index: idx });
@@ -2008,8 +2543,18 @@
     }
   });
 
+  // Bilingual ID | EN Toggle Listeners
+  if (el.langIdBtn) {
+    el.langIdBtn.addEventListener('click', () => switchLanguage('id'));
+  }
+  if (el.langEnBtn) {
+    el.langEnBtn.addEventListener('click', () => switchLanguage('en'));
+  }
+
   // Initialize
   loadStateFromStorage();
+  applyStaticTranslations();
+  renderSelectedStudentSession();
   renderStudentDropdown('');
   renderGlossary();
   renderTopicPills();
