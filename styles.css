@@ -1828,6 +1828,62 @@ html.high-contrast .hint-btn:hover:not(:disabled) {
   background-color: var(--surface-card);
 }
 
+/* School Category Selector */
+.school-picker-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-bottom: 0.15rem;
+}
+
+.school-picker-label {
+  font-size: 0.83rem;
+  font-weight: 700;
+  color: var(--ink-secondary);
+}
+
+.school-tabs {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  padding: 0.24rem;
+  border-radius: var(--radius-full);
+  background-color: var(--surface-tint);
+  border: 1px solid var(--border-warm);
+  width: fit-content;
+}
+
+.school-tab {
+  padding: 0.38rem 0.92rem;
+  border-radius: var(--radius-full);
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--ink-secondary);
+  transition: all 150ms ease;
+  white-space: nowrap;
+}
+
+.school-tab:hover {
+  color: var(--ink-primary);
+  background-color: var(--surface-card);
+}
+
+.school-tab.active {
+  background-color: var(--accent-amber);
+  color: #FFFFFF;
+  box-shadow: var(--shadow-sm);
+}
+
+.school-tab:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+html.high-contrast .school-tab.active {
+  color: #0B0F14;
+}
+
 /* Leaderboard & Retry Lock Styles */
 .lock-banner {
   display: flex;

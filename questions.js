@@ -1,4 +1,55 @@
 window.QUIZ_DATA = {
+  schools: [
+    {
+      id: 'dyatmika',
+      name: 'Dyatmika',
+      defaultTeachers: [
+        { id: 'aan', name: 'Mr. Aan', pin: 'Coding2026' },
+        { id: 'rizqi', name: 'Mr. Rizqi', pin: 'Coding2026' },
+        { id: 'ghana', name: 'Mr. Ghana', pin: 'Coding2026' }
+      ],
+      defaultStudents: [
+        'Liam Anthony Hopff',
+        'Elliot Putu Manifold McCabe',
+        'Sean Dominico Zheng',
+        'Alexander Adrian Rodriguez Charlex',
+        'Anak Agung Gde Arkana Darmawangsa Dalem',
+        'Amelie Kyla Arianto',
+        'Romano Leonardo Ronca',
+        'Inez Maia Saraswati Jarvis',
+        'Calvin Alvario Saelendra (Yin Hao)',
+        'Elsa Mira Zaunbrecher',
+        'Fabian Bimasakti Permata',
+        'Oscar Philip Riddington',
+        'Zacharias Nyoman Taihuttu',
+        'Nadine Saffiya Carey C',
+        'Camilla Luna Boegh'
+      ]
+    },
+    {
+      id: 'alam-kidz',
+      name: 'Alam Kidz',
+      defaultTeachers: [
+        { id: 'wira', name: 'Mr. Wira', pin: 'Coding2026' }
+      ],
+      defaultStudents: [
+        'Lea Alora Obiglio',
+        'Naisha Elizabeth Ward',
+        'Travis Alexander Ward',
+        'Ella Agung Lukin',
+        'I Putu Bagus Alit Arya Mahesa',
+        'Leksana Gaharu Winarto',
+        'I Made Kenzie Wedarta',
+        'Huszka Ayu Viola Lova',
+        'Leon Obezianov',
+        'Mohammed Arkeanu Issaputra',
+        'I Wayan Bagus Winarta',
+        'Emma',
+        'Leo',
+        'Lef'
+      ]
+    }
+  ],
   defaultTeachers: [
     { id: 'aan', name: 'Mr. Aan', pin: 'Coding2026' },
     { id: 'rizqi', name: 'Mr. Rizqi', pin: 'Coding2026' },

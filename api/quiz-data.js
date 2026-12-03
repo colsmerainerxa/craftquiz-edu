@@ -2,29 +2,78 @@
 // Syncs quiz attempts, roster, teacher accounts, and rules via Upstash Redis REST API
 // Falls back gracefully when Redis env vars are not configured yet.
 
-const DEFAULT_TEACHERS = [
-  { id: 'aan', name: 'Mr. Aan', pin: 'Coding2026' },
-  { id: 'rizqi', name: 'Mr. Rizqi', pin: 'Coding2026' },
-  { id: 'ghana', name: 'Mr. Ghana', pin: 'Coding2026' }
-];
+const SCHOOLS = {
+  dyatmika: {
+    id: 'dyatmika',
+    name: 'Dyatmika',
+    defaultTeachers: [
+      { id: 'aan', name: 'Mr. Aan', pin: 'Coding2026' },
+      { id: 'rizqi', name: 'Mr. Rizqi', pin: 'Coding2026' },
+      { id: 'ghana', name: 'Mr. Ghana', pin: 'Coding2026' }
+    ],
+    defaultStudents: [
+      'Liam Anthony Hopff',
+      'Elliot Putu Manifold McCabe',
+      'Sean Dominico Zheng',
+      'Alexander Adrian Rodriguez Charlex',
+      'Anak Agung Gde Arkana Darmawangsa Dalem',
+      'Amelie Kyla Arianto',
+      'Romano Leonardo Ronca',
+      'Inez Maia Saraswati Jarvis',
+      'Calvin Alvario Saelendra (Yin Hao)',
+      'Elsa Mira Zaunbrecher',
+      'Fabian Bimasakti Permata',
+      'Oscar Philip Riddington',
+      'Zacharias Nyoman Taihuttu',
+      'Nadine Saffiya Carey C',
+      'Camilla Luna Boegh'
+    ],
+    keys: {
+      ATTEMPTS: 'craftquiz:v1:attempts',
+      ROSTER: 'craftquiz:v1:roster',
+      TEACHERS: 'craftquiz:v1:teachers',
+      CONFIG: 'craftquiz:v1:config',
+      CHECKPOINTS: 'craftquiz:v1:checkpoints',
+      DELETED: 'craftquiz:v1:deleted_attempts'
+    }
+  },
+  'alam-kidz': {
+    id: 'alam-kidz',
+    name: 'Alam Kidz',
+    defaultTeachers: [
+      { id: 'wira', name: 'Mr. Wira', pin: 'Coding2026' }
+    ],
+    defaultStudents: [
+      'Lea Alora Obiglio',
+      'Naisha Elizabeth Ward',
+      'Travis Alexander Ward',
+      'Ella Agung Lukin',
+      'I Putu Bagus Alit Arya Mahesa',
+      'Leksana Gaharu Winarto',
+      'I Made Kenzie Wedarta',
+      'Huszka Ayu Viola Lova',
+      'Leon Obezianov',
+      'Mohammed Arkeanu Issaputra',
+      'I Wayan Bagus Winarta',
+      'Emma',
+      'Leo',
+      'Lef'
+    ],
+    keys: {
+      ATTEMPTS: 'craftquiz:school:alam-kidz:attempts',
+      ROSTER: 'craftquiz:school:alam-kidz:roster',
+      TEACHERS: 'craftquiz:school:alam-kidz:teachers',
+      CONFIG: 'craftquiz:school:alam-kidz:config',
+      CHECKPOINTS: 'craftquiz:school:alam-kidz:checkpoints',
+      DELETED: 'craftquiz:school:alam-kidz:deleted_attempts'
+    }
+  }
+};
 
-const DEFAULT_STUDENTS = [
-  'Liam Anthony Hopff',
-  'Elliot Putu Manifold McCabe',
-  'Sean Dominico Zheng',
-  'Alexander Adrian Rodriguez Charlex',
-  'Anak Agung Gde Arkana Darmawangsa Dalem',
-  'Amelie Kyla Arianto',
-  'Romano Leonardo Ronca',
-  'Inez Maia Saraswati Jarvis',
-  'Calvin Alvario Saelendra (Yin Hao)',
-  'Elsa Mira Zaunbrecher',
-  'Fabian Bimasakti Permata',
-  'Oscar Philip Riddington',
-  'Zacharias Nyoman Taihuttu',
-  'Nadine Saffiya Carey C',
-  'Camilla Luna Boegh'
-];
+function getSchoolContext(rawSchoolId) {
+  const clean = String(rawSchoolId || '').trim().toLowerCase();
+  return SCHOOLS[clean] || SCHOOLS.dyatmika;
+}
 
 const DEFAULT_CONFIG = {
   secondsPerQuestion: 30,
@@ -34,15 +83,6 @@ const DEFAULT_CONFIG = {
   leaderboardLockedAt: '',
   leaderboardLockedBy: '',
   frozenLeaderboard: null
-};
-
-const KEYS = {
-  ATTEMPTS: 'craftquiz:v1:attempts',
-  ROSTER: 'craftquiz:v1:roster',
-  TEACHERS: 'craftquiz:v1:teachers',
-  CONFIG: 'craftquiz:v1:config',
-  CHECKPOINTS: 'craftquiz:v1:checkpoints',
-  DELETED: 'craftquiz:v1:deleted_attempts'
 };
 
 function getAttemptSig(a) {
@@ -88,8 +128,23 @@ async function setJson(creds, key, value) {
   await redisCmd(creds, ['SET', key, JSON.stringify(value)]);
 }
 
-async function verifyTeacher(creds, teacherId, password) {
-  const teachers = await getJson(creds, KEYS.TEACHERS, DEFAULT_TEACHERS);
+async function getSchoolTeachers(creds, school) {
+  const saved = await getJson(creds, school.keys.TEACHERS, null);
+  if (Array.isArray(saved) && saved.length > 0) {
+    return saved;
+  }
+  // If non-Dyatmika school hasn't saved teachers yet, align initial password with Mr. Aan's live password
+  let fallbackPin = 'Coding2026';
+  if (school.id !== 'dyatmika') {
+    const dyTeachers = await getJson(creds, SCHOOLS.dyatmika.keys.TEACHERS, SCHOOLS.dyatmika.defaultTeachers);
+    const aan = Array.isArray(dyTeachers) ? dyTeachers.find((t) => t.id === 'aan') : null;
+    if (aan && aan.pin) fallbackPin = aan.pin;
+  }
+  return school.defaultTeachers.map((t) => ({ ...t, pin: t.pin || fallbackPin, ...(school.id !== 'dyatmika' ? { pin: fallbackPin } : {}) }));
+}
+
+async function verifyTeacher(creds, school, teacherId, password) {
+  const teachers = await getSchoolTeachers(creds, school);
   const found = teachers.find((t) => t.id === teacherId);
   if (!found || found.pin !== String(password || '').trim()) {
     return { ok: false, teachers };
@@ -105,11 +160,13 @@ export async function GET(request) {
 
   try {
     const url = new URL(request.url);
+    const school = getSchoolContext(url.searchParams.get('school'));
+    const KEYS = school.keys;
     const studentName = (url.searchParams.get('student') || '').trim();
 
     const [roster, teachers, adminConfig, attempts, checkpoints] = await Promise.all([
-      getJson(creds, KEYS.ROSTER, DEFAULT_STUDENTS),
-      getJson(creds, KEYS.TEACHERS, DEFAULT_TEACHERS),
+      getJson(creds, KEYS.ROSTER, school.defaultStudents),
+      getSchoolTeachers(creds, school),
       getJson(creds, KEYS.CONFIG, DEFAULT_CONFIG),
       getJson(creds, KEYS.ATTEMPTS, []),
       getJson(creds, KEYS.CHECKPOINTS, {})
@@ -134,6 +191,8 @@ export async function GET(request) {
 
     return Response.json({
       cloudEnabled: true,
+      schoolId: school.id,
+      schoolName: school.name,
       roster,
       teachers: teachersPublic,
       adminConfig,
@@ -154,8 +213,11 @@ export async function POST(request) {
   }
 
   try {
+    const url = new URL(request.url);
     const body = await request.json();
     const { action } = body || {};
+    const school = getSchoolContext((body && body.schoolId) || url.searchParams.get('school'));
+    const KEYS = school.keys;
 
     if (action === 'submitScore') {
       const adminConfig = await getJson(creds, KEYS.CONFIG, DEFAULT_CONFIG);
@@ -278,19 +340,21 @@ export async function POST(request) {
     }
 
     if (action === 'adminLogin') {
-      const check = await verifyTeacher(creds, body.teacherId, body.password);
+      const check = await verifyTeacher(creds, school, body.teacherId, body.password);
       if (!check.ok) {
         return Response.json({ ok: false, error: 'Invalid credentials' }, { status: 401 });
       }
       const [attempts, roster, adminConfig, checkpoints] = await Promise.all([
         getJson(creds, KEYS.ATTEMPTS, []),
-        getJson(creds, KEYS.ROSTER, DEFAULT_STUDENTS),
+        getJson(creds, KEYS.ROSTER, school.defaultStudents),
         getJson(creds, KEYS.CONFIG, DEFAULT_CONFIG),
         getJson(creds, KEYS.CHECKPOINTS, {})
       ]);
       return Response.json({
         ok: true,
         cloudEnabled: true,
+        schoolId: school.id,
+        schoolName: school.name,
         teacher: { id: check.teacher.id, name: check.teacher.name },
         attempts,
         roster,
@@ -300,7 +364,7 @@ export async function POST(request) {
     }
 
     if (action === 'adminAction') {
-      const check = await verifyTeacher(creds, body.teacherId, body.password);
+      const check = await verifyTeacher(creds, school, body.teacherId, body.password);
       if (!check.ok) {
         return Response.json({ ok: false, error: 'Unauthorized' }, { status: 401 });
       }

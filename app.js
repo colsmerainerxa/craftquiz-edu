@@ -2,20 +2,67 @@
   'use strict';
 
   const DATA = window.QUIZ_DATA;
-  const STORAGE_KEYS = {
-    RECORD: 'craftquiz_best_score_v2',
-    LEADERBOARD: 'craftquiz_leaderboard_v2',
+  const GLOBAL_KEYS = {
     PREFS: 'craftquiz_prefs_v2',
-    ROSTER: 'craftquiz_roster_v2',
-    TEACHERS: 'craftquiz_teachers_v2',
-    ADMIN_CFG: 'craftquiz_admin_cfg_v3',
-    CHECKPOINTS: 'craftquiz_checkpoints_v2',
-    CLOUD_SYNC_MARKS: 'craftquiz_cloud_sync_marks_v1'
+    SCHOOL: 'craftquiz_active_school_v1'
   };
+
+  function getSchoolsList() {
+    return Array.isArray(DATA.schools) && DATA.schools.length > 0
+      ? DATA.schools
+      : [{
+          id: 'dyatmika',
+          name: 'Dyatmika',
+          defaultTeachers: DATA.defaultTeachers,
+          defaultStudents: DATA.defaultStudents
+        }];
+  }
+
+  function getSchoolConfigMeta(schoolId = state.schoolId) {
+    const list = getSchoolsList();
+    return list.find((s) => s.id === schoolId) || list[0];
+  }
+
+  function getStorageKeys(schoolId = state.schoolId) {
+    if (schoolId === 'dyatmika') {
+      return {
+        RECORD: 'craftquiz_best_score_v2',
+        LEADERBOARD: 'craftquiz_leaderboard_v2',
+        ROSTER: 'craftquiz_roster_v2',
+        TEACHERS: 'craftquiz_teachers_v2',
+        ADMIN_CFG: 'craftquiz_admin_cfg_v3',
+        CHECKPOINTS: 'craftquiz_checkpoints_v2',
+        CLOUD_SYNC_MARKS: 'craftquiz_cloud_sync_marks_v1'
+      };
+    }
+    const prefix = `craftquiz_${schoolId}_`;
+    return {
+      RECORD: `${prefix}best_score_v2`,
+      LEADERBOARD: `${prefix}leaderboard_v2`,
+      ROSTER: `${prefix}roster_v2`,
+      TEACHERS: `${prefix}teachers_v2`,
+      ADMIN_CFG: `${prefix}admin_cfg_v3`,
+      CHECKPOINTS: `${prefix}checkpoints_v2`,
+      CLOUD_SYNC_MARKS: `${prefix}cloud_sync_marks_v1`
+    };
+  }
+
+  function getDefaultAdminConfig() {
+    return {
+      secondsPerQuestion: 30,
+      allowHints: true,
+      shuffleQuestions: true,
+      leaderboardLocked: false,
+      leaderboardLockedAt: '',
+      leaderboardLockedBy: '',
+      frozenLeaderboard: null
+    };
+  }
 
   const LETTERS = ['A', 'B', 'C', 'D'];
 
   const state = {
+    schoolId: 'dyatmika',
     view: 'home',
     category: 'All',
     quizMode: 'full',
@@ -46,15 +93,7 @@
     cloudStudentAttempts: [],
     cloudLeaderboard: [],
     checkpoints: {},
-    adminConfig: {
-      secondsPerQuestion: 30,
-      allowHints: true,
-      shuffleQuestions: true,
-      leaderboardLocked: false,
-      leaderboardLockedAt: '',
-      leaderboardLockedBy: '',
-      frozenLeaderboard: null
-    },
+    adminConfig: getDefaultAdminConfig(),
     prefs: {
       highContrast: false,
       largeText: false,
@@ -119,7 +158,10 @@
       resultsHeading: 'Quiz Results',
       resultsSubtitleEmpty: 'Finish the 30-question quiz to see your score here.',
       resultsSubtitleNone: 'Pick your name on Home and complete the quiz to view your score.',
-      resultsSubtitleSummary: 'Student: {student} • Topic: {topic}',
+      resultsSubtitleSummary: 'Student: {student} ({school}) • Topic: {topic}',
+      schoolLabel: 'Select School (Kategori Sekolah)',
+      adminSchoolBadge: 'School: {school}',
+      resetRosterCount: 'Reset Default ({count})',
       statTotalScore: 'Total Score',
       statCorrect: 'Correct',
       statBestStreak: 'Best Streak',
@@ -313,7 +355,10 @@
       resultsHeading: 'Hasil Kuis',
       resultsSubtitleEmpty: 'Selesaikan kuis 30 soal untuk melihat skormu di sini.',
       resultsSubtitleNone: 'Pilih namamu di Beranda lalu selesaikan kuis untuk melihat skormu.',
-      resultsSubtitleSummary: 'Murid: {student} • Topik: {topic}',
+      resultsSubtitleSummary: 'Murid: {student} ({school}) • Topik: {topic}',
+      schoolLabel: 'Pilih Sekolah (School Category)',
+      adminSchoolBadge: 'Sekolah: {school}',
+      resetRosterCount: 'Reset Bawaan ({count})',
       statTotalScore: 'Total Skor',
       statCorrect: 'Benar',
       statBestStreak: 'Beruntun Terbaik',
@@ -500,6 +545,11 @@
   }
 
   const el = {
+    homeSchoolTabs: document.getElementById('homeSchoolTabs'),
+    leaderboardSchoolTabs: document.getElementById('leaderboardSchoolTabs'),
+    adminSchoolSelect: document.getElementById('adminSchoolSelect'),
+    adminSchoolBadge: document.getElementById('adminSchoolBadge'),
+    activeSchoolBadge: document.getElementById('activeSchoolBadge'),
     langIdBtn: document.getElementById('langIdBtn'),
     langEnBtn: document.getElementById('langEnBtn'),
     navButtons: document.querySelectorAll('[data-view]'),
@@ -691,43 +741,139 @@
   }
 
   // Persistence helpers
-  function loadStateFromStorage() {
+  function loadPrefsOnly() {
     try {
-      const savedPrefs = JSON.parse(localStorage.getItem(STORAGE_KEYS.PREFS));
+      const savedPrefs = JSON.parse(localStorage.getItem(GLOBAL_KEYS.PREFS));
       if (savedPrefs) state.prefs = Object.assign(state.prefs, savedPrefs);
     } catch (_) {}
 
     try {
-      const savedRoster = JSON.parse(localStorage.getItem(STORAGE_KEYS.ROSTER));
+      const params = new URLSearchParams(window.location.search);
+      const urlSchool = (params.get('school') || '').trim().toLowerCase();
+      const savedSchool = (localStorage.getItem(GLOBAL_KEYS.SCHOOL) || '').trim().toLowerCase();
+      const candidate = urlSchool || savedSchool || 'dyatmika';
+      state.schoolId = getSchoolConfigMeta(candidate).id;
+    } catch (_) {
+      state.schoolId = 'dyatmika';
+    }
+  }
+
+  function loadSchoolDataFromStorage() {
+    const keys = getStorageKeys(state.schoolId);
+    const meta = getSchoolConfigMeta(state.schoolId);
+
+    state.selectedStudent = '';
+    state.isLoggedIn = false;
+    state.adminUnlocked = false;
+    state.adminPasswordSession = '';
+    state.cloudAttempts = [];
+    state.cloudStudentAttempts = [];
+    state.cloudLeaderboard = [];
+    state.checkpoints = {};
+    state.adminConfig = getDefaultAdminConfig();
+
+    try {
+      const savedRoster = JSON.parse(localStorage.getItem(keys.ROSTER));
       state.roster = Array.isArray(savedRoster) && savedRoster.length > 0
         ? savedRoster
-        : DATA.defaultStudents.slice();
+        : meta.defaultStudents.slice();
     } catch (_) {
-      state.roster = DATA.defaultStudents.slice();
+      state.roster = meta.defaultStudents.slice();
     }
 
     try {
-      const savedTeachers = JSON.parse(localStorage.getItem(STORAGE_KEYS.TEACHERS));
+      const savedTeachers = JSON.parse(localStorage.getItem(keys.TEACHERS));
       state.teachers = Array.isArray(savedTeachers) && savedTeachers.length > 0
         ? savedTeachers
-        : DATA.defaultTeachers.map((t) => ({ ...t }));
+        : meta.defaultTeachers.map((t) => ({ ...t }));
     } catch (_) {
-      state.teachers = DATA.defaultTeachers.map((t) => ({ ...t }));
+      state.teachers = meta.defaultTeachers.map((t) => ({ ...t }));
     }
+    state.activeTeacherId = state.teachers[0] ? state.teachers[0].id : 'aan';
 
     try {
-      const savedAdmin = JSON.parse(localStorage.getItem(STORAGE_KEYS.ADMIN_CFG));
+      const savedAdmin = JSON.parse(localStorage.getItem(keys.ADMIN_CFG));
       if (savedAdmin) state.adminConfig = Object.assign(state.adminConfig, savedAdmin);
     } catch (_) {}
 
     try {
-      const savedCheckpoints = JSON.parse(localStorage.getItem(STORAGE_KEYS.CHECKPOINTS));
+      const savedCheckpoints = JSON.parse(localStorage.getItem(keys.CHECKPOINTS));
       if (savedCheckpoints && typeof savedCheckpoints === 'object') {
         state.checkpoints = savedCheckpoints;
       }
     } catch (_) {}
+  }
 
+  function loadStateFromStorage() {
+    loadPrefsOnly();
+    loadSchoolDataFromStorage();
     applyPrefs();
+  }
+
+  function renderSchoolSwitchers() {
+    const schools = getSchoolsList();
+    const meta = getSchoolConfigMeta(state.schoolId);
+
+    [el.homeSchoolTabs, el.leaderboardSchoolTabs].forEach((container) => {
+      if (!container) return;
+      container.innerHTML = '';
+      schools.forEach((sch) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'school-tab' + (sch.id === state.schoolId ? ' active' : '');
+        btn.textContent = sch.name;
+        btn.setAttribute('aria-pressed', String(sch.id === state.schoolId));
+        btn.addEventListener('click', () => switchSchool(sch.id));
+        container.appendChild(btn);
+      });
+    });
+
+    if (el.adminSchoolSelect) {
+      el.adminSchoolSelect.innerHTML = '';
+      schools.forEach((sch) => {
+        const opt = document.createElement('option');
+        opt.value = sch.id;
+        opt.textContent = sch.name;
+        if (sch.id === state.schoolId) opt.selected = true;
+        el.adminSchoolSelect.appendChild(opt);
+      });
+    }
+
+    if (el.activeSchoolBadge) {
+      el.activeSchoolBadge.textContent = meta.name;
+    }
+    if (el.adminSchoolBadge) {
+      el.adminSchoolBadge.textContent = t('adminSchoolBadge', { school: meta.name });
+    }
+    if (el.resetRosterBtn) {
+      el.resetRosterBtn.textContent = t('resetRosterCount', { count: meta.defaultStudents.length });
+    }
+  }
+
+  function switchSchool(nextSchoolId) {
+    const targetMeta = getSchoolConfigMeta(nextSchoolId);
+    if (!targetMeta || targetMeta.id === state.schoolId) return;
+
+    clearActiveQuizSession();
+    state.schoolId = targetMeta.id;
+    try { localStorage.setItem(GLOBAL_KEYS.SCHOOL, state.schoolId); } catch (_) {}
+
+    loadSchoolDataFromStorage();
+    if (el.studentSearchInput) el.studentSearchInput.value = '';
+    closeDropdown();
+    renderSchoolSwitchers();
+    renderSelectedStudentSession();
+    renderHomeCheckpointCard();
+    renderStudentDropdown('');
+    updateStatsHeader();
+    applyLeaderboardLockState();
+    if (state.view === 'results') renderResultsView();
+    if (state.view === 'leaderboard') renderLeaderboardView();
+    if (state.view === 'admin') renderAdminView();
+    if (state.view === 'quiz' && !isLeaderboardLocked()) {
+      switchView('home');
+    }
+    syncPublicStateFromCloud('');
   }
 
   function createEmptyCheckpoint() {
@@ -760,7 +906,7 @@
   }
 
   function saveCheckpointsMap() {
-    try { localStorage.setItem(STORAGE_KEYS.CHECKPOINTS, JSON.stringify(state.checkpoints)); } catch (_) {}
+    try { localStorage.setItem(getStorageKeys().CHECKPOINTS, JSON.stringify(state.checkpoints)); } catch (_) {}
   }
 
   function getAttemptSignature(a) {
@@ -770,7 +916,7 @@
 
   function getCloudSyncMarks() {
     try {
-      const parsed = JSON.parse(localStorage.getItem(STORAGE_KEYS.CLOUD_SYNC_MARKS));
+      const parsed = JSON.parse(localStorage.getItem(getStorageKeys().CLOUD_SYNC_MARKS));
       return parsed && typeof parsed === 'object' ? parsed : {};
     } catch (_) {
       return {};
@@ -778,7 +924,7 @@
   }
 
   function saveCloudSyncMarks(marks) {
-    try { localStorage.setItem(STORAGE_KEYS.CLOUD_SYNC_MARKS, JSON.stringify(marks || {})); } catch (_) {}
+    try { localStorage.setItem(getStorageKeys().CLOUD_SYNC_MARKS, JSON.stringify(marks || {})); } catch (_) {}
   }
 
   function hasMeaningfulCheckpoint(cp) {
@@ -812,19 +958,19 @@
   }
 
   function savePrefs() {
-    try { localStorage.setItem(STORAGE_KEYS.PREFS, JSON.stringify(state.prefs)); } catch (_) {}
+    try { localStorage.setItem(GLOBAL_KEYS.PREFS, JSON.stringify(state.prefs)); } catch (_) {}
   }
 
   function saveRoster() {
-    try { localStorage.setItem(STORAGE_KEYS.ROSTER, JSON.stringify(state.roster)); } catch (_) {}
+    try { localStorage.setItem(getStorageKeys().ROSTER, JSON.stringify(state.roster)); } catch (_) {}
   }
 
   function saveTeachers() {
-    try { localStorage.setItem(STORAGE_KEYS.TEACHERS, JSON.stringify(state.teachers)); } catch (_) {}
+    try { localStorage.setItem(getStorageKeys().TEACHERS, JSON.stringify(state.teachers)); } catch (_) {}
   }
 
   function saveAdminConfig() {
-    try { localStorage.setItem(STORAGE_KEYS.ADMIN_CFG, JSON.stringify(state.adminConfig)); } catch (_) {}
+    try { localStorage.setItem(getStorageKeys().ADMIN_CFG, JSON.stringify(state.adminConfig)); } catch (_) {}
   }
 
   function applyPrefs() {
@@ -865,6 +1011,7 @@
     el.activeTimerConfigBadge.textContent = state.quizMode === 'wrong'
       ? t('reQuizModeTimer', { count: state.deck.length, sec: state.adminConfig.secondsPerQuestion })
       : t('quizModeTimer', { sec: state.adminConfig.secondsPerQuestion });
+    renderSchoolSwitchers();
     applyLeaderboardLockState();
   }
 
@@ -965,7 +1112,7 @@
   }
 
   function getLeaderboard() {
-    try { return JSON.parse(localStorage.getItem(STORAGE_KEYS.LEADERBOARD)) || []; } catch (_) { return []; }
+    try { return JSON.parse(localStorage.getItem(getStorageKeys().LEADERBOARD)) || []; } catch (_) { return []; }
   }
 
   function getAttemptsForStudent(name) {
@@ -981,13 +1128,13 @@
       const mine = getAttemptsForStudent(state.selectedStudent);
       return mine.reduce((max, item) => Math.max(max, Number(item.score) || 0), 0);
     }
-    try { return Number(localStorage.getItem(STORAGE_KEYS.RECORD)) || 0; } catch (_) { return 0; }
+    try { return Number(localStorage.getItem(getStorageKeys().RECORD)) || 0; } catch (_) { return 0; }
   }
 
   function updateRecordIfHigher(score) {
     const current = getRecord();
     if (!state.selectedStudent && score > current) {
-      try { localStorage.setItem(STORAGE_KEYS.RECORD, String(score)); } catch (_) {}
+      try { localStorage.setItem(getStorageKeys().RECORD, String(score)); } catch (_) {}
     }
     el.liveRecordPill.textContent = t('liveBest', { best: Math.max(current, score) });
   }
@@ -996,7 +1143,7 @@
     if (isLeaderboardLocked()) return;
     const list = getLeaderboard();
     list.unshift(entry);
-    try { localStorage.setItem(STORAGE_KEYS.LEADERBOARD, JSON.stringify(list)); } catch (_) {}
+    try { localStorage.setItem(getStorageKeys().LEADERBOARD, JSON.stringify(list)); } catch (_) {}
     if (state.cloudEnabled) {
       state.cloudStudentAttempts.unshift(entry);
       state.cloudLeaderboard.unshift(entry);
@@ -1006,7 +1153,7 @@
   async function apiRequest(method, bodyObj, queryStr = '') {
     try {
       const opts = { method, headers: { 'Content-Type': 'application/json' } };
-      if (bodyObj) opts.body = JSON.stringify(bodyObj);
+      if (bodyObj) opts.body = JSON.stringify({ schoolId: state.schoolId, ...bodyObj });
       const res = await fetch(`/api/quiz-data${queryStr}`, opts);
       if (!res.ok) return { ok: false, status: res.status };
       const data = await res.json();
@@ -1092,8 +1239,12 @@
   }
 
   async function syncPublicStateFromCloud(studentName = '', allowAutoPush = true) {
-    const qs = studentName ? `?student=${encodeURIComponent(studentName)}` : '';
-    const res = await apiRequest('GET', null, qs);
+    const requestSchoolId = state.schoolId;
+    const params = new URLSearchParams();
+    params.set('school', requestSchoolId);
+    if (studentName) params.set('student', studentName);
+    const res = await apiRequest('GET', null, `?${params.toString()}`);
+    if (requestSchoolId !== state.schoolId) return;
     if (!res.ok || !res.cloudEnabled) {
       state.cloudEnabled = false;
       return;
@@ -1105,9 +1256,12 @@
     }
     if (Array.isArray(res.teachers) && res.teachers.length > 0) {
       state.teachers = res.teachers.map((t) => ({ id: t.id, name: t.name, pin: '' }));
+      if (!state.teachers.some((t) => t.id === state.activeTeacherId)) {
+        state.activeTeacherId = state.teachers[0].id;
+      }
     }
     if (res.adminConfig) {
-      state.adminConfig = Object.assign(state.adminConfig, res.adminConfig);
+      state.adminConfig = Object.assign(getDefaultAdminConfig(), res.adminConfig);
     }
     if (studentName && Array.isArray(res.studentAttempts)) {
       state.cloudStudentAttempts = res.studentAttempts;
@@ -2162,7 +2316,11 @@
 
     el.rankBadge.textContent = total > 0 ? getRankTitle(accuracy) : t('rankNone');
     el.resultsSubtitle.textContent = total > 0
-      ? t('resultsSubtitleSummary', { student: state.selectedStudent, topic: getCategoryLabel(state.category) })
+      ? t('resultsSubtitleSummary', {
+          student: state.selectedStudent,
+          school: getSchoolConfigMeta(state.schoolId).name,
+          topic: getCategoryLabel(state.category)
+        })
       : t('resultsSubtitleNone');
 
     el.resScore.textContent = `${state.score} XP`;
@@ -2365,6 +2523,7 @@
   }
 
   function renderAdminView() {
+    renderSchoolSwitchers();
     renderTeacherSelect();
     el.adminLockCard.style.display = state.adminUnlocked ? 'none' : 'block';
     el.adminDashboard.style.display = state.adminUnlocked ? 'block' : 'none';
@@ -2512,11 +2671,11 @@
               if (getAttemptSignature(item) === getAttemptSignature(rec)) return false;
               return true;
             });
-            try { localStorage.setItem(STORAGE_KEYS.LEADERBOARD, JSON.stringify(allLocal)); } catch (_) {}
+            try { localStorage.setItem(getStorageKeys().LEADERBOARD, JSON.stringify(allLocal)); } catch (_) {}
           } else {
             const all = getLeaderboard();
             all.splice(idx, 1);
-            try { localStorage.setItem(STORAGE_KEYS.LEADERBOARD, JSON.stringify(all)); } catch (_) {}
+            try { localStorage.setItem(getStorageKeys().LEADERBOARD, JSON.stringify(all)); } catch (_) {}
           }
           renderAdminView();
         });
@@ -2547,7 +2706,7 @@
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'craftquiz-minecraft-results.csv';
+    a.download = `craftquiz-${state.schoolId}-results.csv`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -2701,6 +2860,12 @@
     }
   }
 
+  if (el.adminSchoolSelect) {
+    el.adminSchoolSelect.addEventListener('change', () => {
+      switchSchool(el.adminSchoolSelect.value);
+    });
+  }
+
   el.unlockAdminBtn.addEventListener('click', tryUnlockAdmin);
   el.adminPinInput.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') tryUnlockAdmin();
@@ -2728,7 +2893,7 @@
   });
 
   el.resetRosterBtn.addEventListener('click', async () => {
-    state.roster = DATA.defaultStudents.slice();
+    state.roster = getSchoolConfigMeta(state.schoolId).defaultStudents.slice();
     saveRoster();
     renderStudentDropdown('');
     if (state.cloudEnabled) {
@@ -2786,11 +2951,12 @@
       const res = await sendAdminCloudAction('clearScores', {});
       if (res.ok) state.cloudAttempts = [];
     }
+    const keys = getStorageKeys();
     try {
-      localStorage.removeItem(STORAGE_KEYS.LEADERBOARD);
-      localStorage.removeItem(STORAGE_KEYS.RECORD);
-      localStorage.removeItem(STORAGE_KEYS.CHECKPOINTS);
-      localStorage.removeItem(STORAGE_KEYS.CLOUD_SYNC_MARKS);
+      localStorage.removeItem(keys.LEADERBOARD);
+      localStorage.removeItem(keys.RECORD);
+      localStorage.removeItem(keys.CHECKPOINTS);
+      localStorage.removeItem(keys.CLOUD_SYNC_MARKS);
     } catch (_) {}
     state.checkpoints = {};
     state.cloudStudentAttempts = [];
@@ -2894,6 +3060,7 @@
   // Initialize
   loadStateFromStorage();
   applyStaticTranslations();
+  renderSchoolSwitchers();
   renderSelectedStudentSession();
   renderStudentDropdown('');
   renderGlossary();
